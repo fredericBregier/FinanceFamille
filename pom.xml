@@ -101,7 +101,7 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-vertx-http</artifactId>
-            <scope>dev</scope>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -193,7 +193,6 @@
         </plugins>
     </build>
 
-    <!-- Par défaut pas de native en raison de JFX
     <profiles>
         <profile>
             <id>native</id>
@@ -209,5 +208,4 @@
             </properties>
         </profile>
     </profiles>
-    -->
 </project>
