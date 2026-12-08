@@ -3,6 +3,7 @@ package org.famille.finances.application.projection;
 import io.quarkus.virtual.threads.VirtualThreads;
 import jakarta.enterprise.context.ApplicationScoped;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -34,6 +35,7 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.famille.finances.application.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
+import org.famille.finances.metier.dto.LigneProjectionMensuelle;
 import org.famille.finances.metier.dto.PointProjectionMensuel;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.ServiceProjection;
@@ -43,7 +45,6 @@ import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -51,6 +52,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+
+import static org.famille.finances.application.OutilsJfx.FORMAT_MOIS_ANNEE;
+import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL_SMALL;
 
 @ApplicationScoped
 public class ProjectionsView {
@@ -62,7 +67,6 @@ public class ProjectionsView {
     public static final double PAS_GRADUATION = 50.0;
     public static final String BACKGROUND_COLOR = "-fx-background-color: ";
     public static final String BACKGROUND_INSETS = ", white; -fx-background-insets: 0, 2;";
-    private static final DateTimeFormatter FORMAT_MOIS = DateTimeFormatter.ofPattern("yyyy-MM");
     private final ServiceProjection serviceProjection;
     private final JfxMetierInterface jfxMetierInterface;
     private final ExecutorService vThreads;
@@ -70,7 +74,11 @@ public class ProjectionsView {
 
     private final ObservableList<PointProjectionMensuel> lignesProjection =
             FXCollections.observableArrayList();
+    private final ObservableList<LigneProjectionMensuelle> lignesTable =
+            FXCollections.observableArrayList();
     private final Map<Long, CheckBox> casesComptes = new LinkedHashMap<>();
+    private final Map<Long, String> nomsComptesParId = new LinkedHashMap<>();
+    private final Map<String, String> couleurParNomCompte = new LinkedHashMap<>();
 
     private final ComboBox<ModePeriode> comboPeriode = new ComboBox<>();
     private final Spinner<Integer> spinnerAnnee =
@@ -82,12 +90,11 @@ public class ProjectionsView {
     private final Button btnToutCocher = new Button("Tout cocher");
     private final Button btnUnSeulCompte = new Button("Un seul compte");
 
-    private final TableView<PointProjectionMensuel> tableView = new TableView<>();
+    private final TableView<LigneProjectionMensuelle> tableView = new TableView<>();
     private final CategoryAxis axeMois = new CategoryAxis();
     private final NumberAxis axeSolde = new NumberAxis();
     private final LineChart<String, Number> lineChart = new LineChart<>(axeMois, axeSolde);
     private final VBox panneauComptes = new VBox(OutilsJfx.SPACING);
-    private final Map<String, String> couleurParNomCompte = new LinkedHashMap<>();
     private Long compteMisEnAvantId;
 
     public ProjectionsView(final ServiceProjection serviceProjection,
@@ -195,53 +202,9 @@ public class ProjectionsView {
 
     private void configurerTableView() {
         tableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tableView.setItems(lignesProjection);
-
-        final TableColumn<PointProjectionMensuel, String> colMois = new TableColumn<>("Mois");
-        colMois.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(data.getValue().mois().format(FORMAT_MOIS)));
-
-        final TableColumn<PointProjectionMensuel, String> colCompte = new TableColumn<>("Compte");
-        colCompte.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(data.getValue().nomCompte()));
-        colCompte.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(final String nomCompte, final boolean empty) {
-                super.updateItem(nomCompte, empty);
-                if (empty || nomCompte == null) {
-                    setText(null);
-                    setStyle("");
-                    return;
-                }
-                final PointProjectionMensuel item =
-                        getTableRow() != null ? getTableRow().getItem() : null;
-                final String couleur =
-                        item != null ? PaletteCompte.couleurHexPourCompte(item.compteId()) :
-                                "#222222";
-                setText("● " + nomCompte);
-                setStyle("-fx-text-fill: " + couleur + "; -fx-font-weight: bold;");
-            }
-        });
-        final TableColumn<PointProjectionMensuel, BigDecimal> colSolde =
-                new TableColumn<>("Solde au 1er (€)");
-        colSolde.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(data.getValue().soldeDebutMois()));
-        colSolde.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(final BigDecimal montant, final boolean empty) {
-                super.updateItem(montant, empty);
-                if (empty || montant == null) {
-                    setText(null);
-                } else {
-                    setText(formaterMontantEuros(montant));
-                    setStyle(OutilsJfx.FX_ALIGNMENT_MONTANT);
-                }
-            }
-        });
-
-        tableView.getColumns().add(colMois);
-        tableView.getColumns().add(colCompte);
-        tableView.getColumns().add(colSolde);
+        tableView.setPlaceholder(new Label("Aucune projection à afficher."));
+        tableView.setItems(lignesTable);
+        reconstruireColonnesTable(List.of());
     }
 
     private void configurerLineChart() {
@@ -272,6 +235,7 @@ public class ProjectionsView {
         final Set<Long> anciensCoches = getComptesSelectionnes();
         panneauComptes.getChildren().clear();
         casesComptes.clear();
+        nomsComptesParId.clear();
 
         final HBox barreRaccourcis = new HBox(OutilsJfx.SPACING);
         barreRaccourcis.setAlignment(Pos.CENTER_LEFT);
@@ -283,6 +247,7 @@ public class ProjectionsView {
 
         final List<Compte> comptes = jfxMetierInterface.listerComptes();
         for (final Compte compte : comptes) {
+            nomsComptesParId.put(compte.id(), compte.nom());
             final String couleurHex = PaletteCompte.couleurHexPourCompte(compte.id());
             couleurParNomCompte.putIfAbsent(compte.nom(), couleurHex);
             final CheckBox cb = new CheckBox(compte.nom());
@@ -326,6 +291,15 @@ public class ProjectionsView {
         return ids;
     }
 
+    private List<CompteColonne> getComptesSelectionnesOrdonnes(final Set<Long> comptesIds) {
+        final List<CompteColonne> selection = new ArrayList<>(comptesIds.size());
+        for (final Long id : comptesIds) {
+            final String nom = nomsComptesParId.getOrDefault(id, "Compte #" + id);
+            selection.add(new CompteColonne(id, nom));
+        }
+        return selection;
+    }
+
     private YearMonth[] calculerBornesMois() {
         final YearMonth moisCourant = YearMonth.now(clock);
         return switch (comboPeriode.getValue()) {
@@ -347,9 +321,15 @@ public class ProjectionsView {
         final Set<Long> comptesIds = getComptesSelectionnes();
         if (comptesIds.isEmpty()) {
             lignesProjection.clear();
+            lignesTable.clear();
+            reconstruireColonnesTable(List.of());
             mettreAJourGraphe(List.of());
             return;
         }
+
+        final List<CompteColonne> comptesOrdonnes = getComptesSelectionnesOrdonnes(comptesIds);
+        final List<Long> comptesIdsOrdonnes =
+                comptesOrdonnes.stream().map(CompteColonne::id).toList();
 
         final YearMonth[] bornes = calculerBornesMois();
         final YearMonth moisDebut = bornes[0];
@@ -365,8 +345,12 @@ public class ProjectionsView {
 
         task.setOnSucceeded(e -> {
             btnCalculer.setDisable(false);
-            final List<PointProjectionMensuel> points = trierPoints(task.getValue());
+            final List<PointProjectionMensuel> points =
+                    serviceProjection.trierPoints(task.getValue());
             lignesProjection.setAll(points);
+            reconstruireColonnesTable(comptesOrdonnes);
+            lignesTable.setAll(
+                    serviceProjection.construireLignesCroisees(points, comptesIdsOrdonnes));
             mettreAJourGraphe(points);
         });
 
@@ -383,18 +367,6 @@ public class ProjectionsView {
         vThreads.submit(task);
     }
 
-    private List<PointProjectionMensuel> trierPoints(final List<PointProjectionMensuel> points) {
-        final List<PointProjectionMensuel> tries = new ArrayList<>(points);
-        tries.sort((a, b) -> {
-            final int cmpMois = a.mois().compareTo(b.mois());
-            if (cmpMois != 0) {
-                return cmpMois;
-            }
-            return a.nomCompte().compareToIgnoreCase(b.nomCompte());
-        });
-        return tries;
-    }
-
     private void mettreAJourGraphe(final List<PointProjectionMensuel> points) {
         compteMisEnAvantId = null;
         lineChart.getData().clear();
@@ -408,7 +380,7 @@ public class ProjectionsView {
 
         final Map<Long, XYChart.Series<String, Number>> seriesParCompte = new LinkedHashMap<>();
         for (final PointProjectionMensuel pt : points) {
-            final String libelleMois = pt.mois().format(FORMAT_MOIS);
+            final String libelleMois = pt.mois().format(FORMAT_MOIS_ANNEE);
             final XYChart.Series<String, Number> serie =
                     seriesParCompte.computeIfAbsent(pt.compteId(), id -> {
                         final XYChart.Series<String, Number> s = new XYChart.Series<>();
@@ -560,5 +532,61 @@ public class ProjectionsView {
             }
         }
         return null;
+    }
+
+    private void reconstruireColonnesTable(final List<CompteColonne> comptesSelectionnes) {
+        tableView.getColumns().clear();
+        final List<TableColumn<LigneProjectionMensuelle, ?>> colonnes = new ArrayList<>();
+
+        // 1. Colonne Date (mois/année)
+        final TableColumn<LigneProjectionMensuelle, String> colDate = new TableColumn<>("Date");
+        colDate.setPrefWidth(PREF_WIDTH_COL_SMALL);
+        colDate.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
+                cell.getValue().mois().format(FORMAT_MOIS_ANNEE)));
+        colonnes.add(colDate);
+
+        // 2. Une colonne par compte sélectionné (avec couleur PaletteCompte)
+        for (final CompteColonne compte : comptesSelectionnes) {
+            final String couleurHex = PaletteCompte.couleurHexPourCompte(compte.id());
+
+            final TableColumn<LigneProjectionMensuelle, BigDecimal> colCompte =
+                    new TableColumn<>(compte.nom());
+            colCompte.setPrefWidth(PREF_WIDTH_COL);
+            colCompte.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(
+                    cell.getValue().soldePourCompte(compte.id())));
+            colCompte.setCellFactory(col -> creerCelluleMontant(couleurHex, false));
+            colonnes.add(colCompte);
+        }
+
+        // 3. Colonne Solde global (somme)
+        final TableColumn<LigneProjectionMensuelle, BigDecimal> colGlobal =
+                new TableColumn<>("Solde global");
+        colGlobal.setPrefWidth(PREF_WIDTH_COL);
+        colGlobal.setMaxWidth(Double.MAX_VALUE);
+        colGlobal.setCellValueFactory(
+                cell -> new ReadOnlyObjectWrapper<>(cell.getValue().soldeGlobal()));
+        colGlobal.setCellFactory(col -> creerCelluleMontant("#111111", true));
+        colonnes.add(colGlobal);
+
+        tableView.getColumns().setAll(colonnes);
+    }
+
+    private TableCell<LigneProjectionMensuelle, BigDecimal> creerCelluleMontant(
+            final String couleurHex, final boolean gras) {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(final BigDecimal montant, final boolean empty) {
+                super.updateItem(montant, empty);
+                if (empty || montant == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                setText(OutilsJfx.decimalFormat().format(montant) + " €");
+                setAlignment(Pos.CENTER_RIGHT);
+                final String poids = gras ? "-fx-font-weight: bold;" : "";
+                setStyle("-fx-text-fill: " + couleurHex + "; " + poids);
+            }
+        };
     }
 }

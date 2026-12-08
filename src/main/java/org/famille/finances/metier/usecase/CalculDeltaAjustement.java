@@ -11,6 +11,7 @@ import org.famille.finances.metier.proxy.JfxMetierInterface;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Month;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,16 +43,16 @@ public class CalculDeltaAjustement {
             return resultatDeltaAnnuelMap.get(compteId);
         }
         final Compte compte = jfxMetierInterface.recupererCompte(compteId).orElseThrow();
-        final LocalDate debut = LocalDate.of(dateReference.getYear(), 1, 1);
-        final LocalDate fin = LocalDate.of(dateReference.getYear(), 12, 31);
+        final LocalDate debut = LocalDate.of(dateReference.getYear(), Month.JANUARY, 1);
+        final LocalDate fin = LocalDate.of(dateReference.getYear(), Month.DECEMBER, 31);
         // Recupere le dernier Perequation manuelle de l'année
         final Optional<Perequation> dernierExistant =
                 jfxMetierInterface.dernierPerequationAvantDate(compteId, fin,
                         Optional.of(Boolean.FALSE));
         if (dernierExistant.isEmpty()) {
-            final ResultatDeltaAnnuel resultatDeltaAnnuel = new ResultatDeltaAnnuel(compteId,
-                    GestionEuros.arrondirEuros(BigDecimal.ZERO),
-                    fin);
+            final ResultatDeltaAnnuel resultatDeltaAnnuel =
+                    new ResultatDeltaAnnuel(compteId, GestionEuros.arrondirEuros(BigDecimal.ZERO),
+                            fin);
             resultatDeltaAnnuelMap.put(compteId, resultatDeltaAnnuel);
             return resultatDeltaAnnuel;
         }
@@ -95,8 +96,7 @@ public class CalculDeltaAjustement {
         // On a le solde fictif à comparer au soldé imposé
         final ResultatDeltaAnnuel resultatDeltaAnnuel = new ResultatDeltaAnnuel(compteId,
                 GestionEuros.arrondirEuros(
-                        dernierPerequationManuelle.montant_reel().subtract(solde)),
-                fin);
+                        dernierPerequationManuelle.montant_reel().subtract(solde)), fin);
         resultatDeltaAnnuelMap.put(compteId, resultatDeltaAnnuel);
         return resultatDeltaAnnuel;
     }

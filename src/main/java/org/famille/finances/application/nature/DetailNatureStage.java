@@ -372,13 +372,11 @@ public class DetailNatureStage extends Stage {
             final Perequation perequation = operationToEdit.transformePerequation();
             if (perequation.isAutomatique()) {
                 OutilsJfx.showAlert("Modification d'une Péréquation",
-                        "Impossible de modifier une " +
-                                "Péréquation automatique");
+                        "Impossible de modifier une " + "Péréquation automatique");
                 return;
             }
             final PerequationDialog dialog =
-                    new PerequationDialog(this, operationToEdit.id_compte(),
-                            perequation, comptes);
+                    new PerequationDialog(this, operationToEdit.id_compte(), perequation, comptes);
             dialog.showAndWait().ifPresent(updatedOperation -> {
                 // 1. Mise à jour en base de données via le repository
                 final OperationAffichage finalOp =

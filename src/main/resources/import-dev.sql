@@ -14,7 +14,7 @@ insert IGNORE into natureentity (id, libelle)
 values (6, 'LOGEMENT');
 insert IGNORE into natureentity (id, libelle)
 values (7, 'ABONNEMENT');
-alter sequence natureentity_seq restart with 8;
+alter sequence natureentity_seq restart with 10;
 
 insert IGNORE into compteentity (id, nom, balanceInitial, type, dateDebut)
 values (1, 'CCP FB', 12.5, 0, dateadd('MONTH', -5, current_date()));
@@ -26,7 +26,7 @@ alter sequence compteentity_seq restart with 4;
 
 insert IGNORE into tauxentity (id, idCompte, dateTaux, taux)
 values (1, 3, dateadd('MONTH', -5, current_date()), 3.5);
-alter sequence tauxentity_seq restart with 2;
+alter sequence tauxentity_seq restart with 4;
 
 insert IGNORE into operationentity (id, idCompte, idNature, label, montant, typetransaction,
                              typefrequence, frequence, debut, fin)
@@ -45,4 +45,4 @@ insert IGNORE into operationentity (id, idCompte, idNature, label, montant, type
 values ( 4, 1, 7, 'Facture Internet', 39.99, 2, 2, 1, dateadd('MONTH', -5,
                                                                current_date())
        , dateadd('MONTH', 6, current_date()));
-alter sequence operationentity_seq restart with 5;
+alter sequence operationentity_seq restart with 10;

@@ -176,8 +176,7 @@ public class JfxMetierInterface {
             final OperationAffichage operationToEdit, final Perequation updatedOperation) {
         OperationAffichage finalOp = null;
         if (operationToEdit == null || updatedOperation.id() == ID_EMPTY) {
-            finalOp = creerPerequationOuInteret(
-                    updatedOperation).transformePerequation();
+            finalOp = creerPerequationOuInteret(updatedOperation).transformePerequation();
         } else {
             mettreAJourPerequationOuInteret(updatedOperation);
         }

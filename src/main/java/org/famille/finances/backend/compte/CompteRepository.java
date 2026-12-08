@@ -49,8 +49,7 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
         final CompteEntity compteEntity =
                 findByIdOptional(compte.id()).orElseThrow().setNom(compte.nom())
                         .setBalanceInitial(compte.balance_initial())
-                        .setDateDebut(compte.dateDebut())
-                        .setType(compte.type());
+                        .setDateDebut(compte.dateDebut()).setType(compte.type());
         tauxRepository.deleteTauxInterets(compte.id());
         persist(compteEntity);
         for (final TauxInteret taux : compte.taux_interets().values()) {
@@ -67,11 +66,11 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
         tauxRepository.deleteTauxInterets(compteEntity.getId());
         final TreeMap<LocalDate, TauxInteret> tauxTree = new TreeMap<>();
         for (final TauxInteret taux : compte.taux_interets().values()) {
-            final TauxInteret tauxInteret = tauxRepository.creerTauxInterets(compteEntity.getId(),
-                    taux.dateTaux(),
-                    taux.taux());
-            tauxTree.put(taux.dateTaux(), new TauxInteret(tauxInteret.id(),
-                    tauxInteret.idCompte(), tauxInteret.dateTaux(), tauxInteret.taux()));
+            final TauxInteret tauxInteret =
+                    tauxRepository.creerTauxInterets(compteEntity.getId(), taux.dateTaux(),
+                            taux.taux());
+            tauxTree.put(taux.dateTaux(), new TauxInteret(tauxInteret.id(), tauxInteret.idCompte(),
+                    tauxInteret.dateTaux(), tauxInteret.taux()));
         }
 
         return new Compte(compteEntity.getId(), compteEntity.getNom(),

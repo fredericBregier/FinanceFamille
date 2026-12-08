@@ -96,8 +96,7 @@ public class NatureView {
 
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
-                    new DetailNatureStage(compteList, idMasque,
-                            natureList, jfxMetierInterface,
+                    new DetailNatureStage(compteList, idMasque, natureList, jfxMetierInterface,
                             calculParMois, calculDeltaAjustement).showAndWait();
                 }
             });

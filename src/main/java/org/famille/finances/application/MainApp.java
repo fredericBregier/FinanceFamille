@@ -110,8 +110,7 @@ public class MainApp {
         sidebar.getChildren()
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
                         new Separator(), new Label("Actions"), btnNouveauCompte, btnNouveauNature,
-                        new Separator(), btnZipComptes, btnSauvegarderComptes,
-                        btnRestaurerComptes,
+                        new Separator(), btnZipComptes, btnSauvegarderComptes, btnRestaurerComptes,
                         new Separator(), btnQuitter);
         root.setLeft(sidebar);
 
@@ -270,10 +269,9 @@ public class MainApp {
         final FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Exporter une sauvegarde ZIP H2");
         fileChooser.setInitialFileName(ServiceSauvegardeH2.SAUVEGARDE_FINANCES_ZIP);
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
-                        ServiceSauvegardeH2.EXTENSION_ZIP)
-        );
+        fileChooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
+                        ServiceSauvegardeH2.EXTENSION_ZIP));
 
         final Path dossierDefaut =
                 Path.of(System.getProperty(USER_HOME), ServiceSauvegardeH2.FINANCES_FAMILLE_ROOT);
@@ -286,8 +284,8 @@ public class MainApp {
             return;
         }
 
-        final Path cheminZip = serviceSauvegardeH2.construireCheminZip(fichierChoisi,
-                dossierDefaut);
+        final Path cheminZip =
+                serviceSauvegardeH2.construireCheminZip(fichierChoisi, dossierDefaut);
         bouton.setDisable(true);
 
         final Task<Path> tache = new Task<>() {
@@ -299,21 +297,15 @@ public class MainApp {
 
         tache.setOnSucceeded(e -> {
             bouton.setDisable(false);
-            afficherAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Sauvegarde ZIP",
-                    "Archive créée :\n" + tache.getValue()
-            );
+            afficherAlert(Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
+                    "Archive créée :\n" + tache.getValue());
         });
 
         tache.setOnFailed(e -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(
-                    Alert.AlertType.ERROR,
-                    "Erreur de sauvegarde ZIP",
-                    ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP."
-            );
+            afficherAlert(Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
+                    ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP.");
         });
 
         Thread.ofVirtual().start(tache);

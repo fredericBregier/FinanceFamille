@@ -36,8 +36,7 @@ public class PerequationDialog extends Dialog<Perequation> {
     private final ComboBox<Compte> accountComboBox = new ComboBox<>();
 
     public PerequationDialog(final Stage ownerStage, final long idCompte,
-                             final Perequation existant,
-                             final List<Compte> comptes) {
+                             final Perequation existant, final List<Compte> comptes) {
         if (ownerStage != null) {
             initOwner(ownerStage);
             initModality(Modality.APPLICATION_MODAL);
@@ -46,8 +45,8 @@ public class PerequationDialog extends Dialog<Perequation> {
         setTitle(existant == null ? "Ajouter une Péréquation" : "Modifier une Péréquation");
         setHeaderText("Saisissez la Péréquation nécessaire pour refléter le solde réel.");
 
-        final ButtonType saveButtonType = new ButtonType("Enregistrer",
-                ButtonBar.ButtonData.OK_DONE);
+        final ButtonType saveButtonType =
+                new ButtonType("Enregistrer", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CANCEL);
 
         final GridPane grid = new GridPane(GRID_GAP, GRID_GAP);
@@ -99,17 +98,16 @@ public class PerequationDialog extends Dialog<Perequation> {
         final Node saveButton = getDialogPane().lookupButton(saveButtonType);
         saveButton.disableProperty().bind(montantField.textProperty().isEmpty());
 
-        gererLesInteractions(idCompte, saveButtonType, existant);
+        gererLesInteractions(saveButtonType, existant);
     }
 
-    private void gererLesInteractions(final long idCompte, final ButtonType saveButtonType,
-                                      final Perequation existant) {
+    private void gererLesInteractions(final ButtonType saveButtonType, final Perequation existant) {
         setResultConverter(dialogButton -> {
             if (dialogButton == saveButtonType) {
                 try {
                     final String label = labelField.getText().trim();
-                    final BigDecimal montant = GestionEuros.depuisDoubleString(
-                            montantField.getText());
+                    final BigDecimal montant =
+                            GestionEuros.depuisDoubleString(montantField.getText());
                     final LocalDate date = datePicker.getValue();
                     final long compteIdSaisi = accountComboBox.getValue().id();
                     final long id = existant != null ? existant.id() : ID_EMPTY;

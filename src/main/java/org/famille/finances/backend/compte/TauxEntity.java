@@ -12,11 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(
-        indexes = {
-                @Index(name = "idx_taux_idcompte_date", columnList = "idcompte, dateTaux")
-        }
-)
+@Table(indexes = {@Index(name = "idx_taux_idcompte_date", columnList = "idcompte, dateTaux")})
 public class TauxEntity {
     @Id
     @GeneratedValue

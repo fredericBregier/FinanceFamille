@@ -176,9 +176,8 @@ public class CompteView {
 
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
-                    new DetailCompteStage(idMasque, comptesObservables,
-                            natureList, jfxMetierInterface,
-                            calculParMois, calculDeltaAjustement).showAndWait();
+                    new DetailCompteStage(idMasque, comptesObservables, natureList,
+                            jfxMetierInterface, calculParMois, calculDeltaAjustement).showAndWait();
                     refresh();
                 }
             });

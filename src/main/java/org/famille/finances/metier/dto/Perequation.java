@@ -16,8 +16,7 @@ public record Perequation(long id, long id_compte, LocalDate date, BigDecimal mo
                           String libelle, TypeTransaction type, boolean isAutomatique) {
     public OperationAffichage transformePerequation() {
         return new OperationAffichage(id, id_compte, ID_PEREQUATION_OPERATION, libelle,
-                montant_reel,
-                type, date, isAutomatique);
+                montant_reel, type, date, isAutomatique);
     }
 
     public OperationAffichage transformeInteret() {

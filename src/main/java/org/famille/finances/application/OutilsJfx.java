@@ -14,6 +14,7 @@ public class OutilsJfx {
     public static final int SPACING = 10;
     public static final int TOP_RIGHT_BOTTOM_LEFT = 15;
     public static final int GRID_GAP = 15;
+    public static final int PREF_WIDTH_COL_SMALL = 70;
     public static final int PREF_WIDTH_COL = 100;
     public static final int PREF_WIDTH = 220;
     public static final int WINDOWS_WIDTH = 950;
@@ -25,6 +26,8 @@ public class OutilsJfx {
             "-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;";
     public static final String FX_ALIGNMENT_MONTANT = "-fx-alignment: CENTER-RIGHT;";
     public static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    public static final DateTimeFormatter FORMAT_MOIS_ANNEE =
+            DateTimeFormatter.ofPattern("MM-yyyy");
     public static final String FX_STYLE_PEREQUATION =
             "-fx-alignment: CENTER-RIGHT; -fx-text-fill: black; -fx-font-weight: bold;";
     public static final String FX_STYLE_DEPENSE =

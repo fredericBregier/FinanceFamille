@@ -232,8 +232,7 @@ public class CalculParMois {
                 jfxMetierInterface.mettreAJourPerequationOuInteret(interetNouveau);
             }
         } else if (interetExistant == null && isValideInteret) {
-            LOG.debugf("Interets valide mais nouveau: %f",
-                    interets);
+            LOG.debugf("Interets valide mais nouveau: %f", interets);
             interetNouveau = jfxMetierInterface.creerPerequationOuInteret(
                     new Perequation(ID_EMPTY, compte.id(), curseur, interets, INTERETS,
                             TypeTransaction.INTERET, true));
@@ -270,8 +269,7 @@ public class CalculParMois {
         if (idNature <= ReferentialSeeder.ID_INTERETS_OPERATION) {
             // Dans Perequation
             final List<Perequation> liste =
-                    jfxMetierInterface.listerPerequationsPourNature(idNature, start,
-                            end);
+                    jfxMetierInterface.listerPerequationsPourNature(idNature, start, end);
             LOG.debugf("Liste Perequations: %s", liste);
             if (idNature == ReferentialSeeder.ID_INTERETS_OPERATION) {
                 return liste.stream().map(Perequation::transformeInteret).toList();

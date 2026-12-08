@@ -18,7 +18,6 @@ public record Compte(long id, String nom, BigDecimal balance_initial, LocalDate 
                      TypeCompte type, TreeMap<LocalDate, TauxInteret> taux_interets) {
     public BigDecimal tauxInteret(final LocalDate date) {
         final Map.Entry<LocalDate, TauxInteret> entree = taux_interets.floorEntry(date);
-        return entree == null ? arrondirEuros(BigDecimal.ZERO) :
-                entree.getValue().taux();
+        return entree == null ? arrondirEuros(BigDecimal.ZERO) : entree.getValue().taux();
     }
 }

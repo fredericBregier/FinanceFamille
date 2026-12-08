@@ -22,12 +22,11 @@ public record OperationAffichage(long id, long id_compte, long id_nature, String
                                  TypeFrequence typeFrequence, LocalDate date, int frequence,
                                  LocalDate debut, LocalDate fin) {
     public OperationAffichage(final long id, final long id_compte, final long id_nature,
-                              final String label,
-                              final BigDecimal montant, final TypeTransaction typeTransaction,
-                              final LocalDate date, final boolean isAutomatique) {
-        this(id, id_compte, id_nature, label,
-                montant, typeTransaction,
-                TypeFrequence.UNIQUE, date, isAutomatique ? 1 : 0, date, null);
+                              final String label, final BigDecimal montant,
+                              final TypeTransaction typeTransaction, final LocalDate date,
+                              final boolean isAutomatique) {
+        this(id, id_compte, id_nature, label, montant, typeTransaction, TypeFrequence.UNIQUE, date,
+                isAutomatique ? 1 : 0, date, null);
     }
 
     public Operation transformeOperation() {

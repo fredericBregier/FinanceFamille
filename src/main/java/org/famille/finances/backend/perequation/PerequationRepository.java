@@ -62,14 +62,11 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
     public Optional<Perequation> dernierPerequationAvantDate(final long idCompte,
                                                              final LocalDate dateLimite,
                                                              final Optional<Boolean> automaticOpt) {
-        final Optional<PerequationEntity> optionalPerequationEntity =
-                automaticOpt.isEmpty() ?
-                        find("idCompte = ?1 AND date <= ?2 AND type = ?3", Sort.descending("date"),
-                                idCompte, dateLimite,
-                                TypeTransaction.PEREQUATION).firstResultOptional()
-                        : find("idCompte = ?1 AND date <= ?2 AND type = ?3 AND isAutomatique = ?4",
-                        Sort.descending("date"),
-                        idCompte, dateLimite, TypeTransaction.PEREQUATION,
+        final Optional<PerequationEntity> optionalPerequationEntity = automaticOpt.isEmpty() ?
+                find("idCompte = ?1 AND date <= ?2 AND type = ?3", Sort.descending("date"),
+                        idCompte, dateLimite, TypeTransaction.PEREQUATION).firstResultOptional() :
+                find("idCompte = ?1 AND date <= ?2 AND type = ?3 AND isAutomatique = ?4",
+                        Sort.descending("date"), idCompte, dateLimite, TypeTransaction.PEREQUATION,
                         automaticOpt.get()).firstResultOptional();
         if (optionalPerequationEntity.isPresent()) {
             final PerequationEntity perequationEntity = optionalPerequationEntity.get();

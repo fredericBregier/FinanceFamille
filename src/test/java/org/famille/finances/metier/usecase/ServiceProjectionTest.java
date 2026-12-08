@@ -90,22 +90,26 @@ class ServiceProjectionTest {
         // Verify the results
         assertThat(result).isEqualTo(Collections.emptyList());
     }
+
     @Test
     void testProjeterSoldesDebutMois_moisFinBeforeMoisDebug() {
         // Setup
         // Run the test
         assertThatThrownBy(() ->
                 serviceProjectionUnderTest.projeterSoldesDebutMois(List.of(0L),
-                        YearMonth.of(2020, Month.FEBRUARY), YearMonth.of(2020, Month.JANUARY))).isInstanceOf(
+                        YearMonth.of(2020, Month.FEBRUARY),
+                        YearMonth.of(2020, Month.JANUARY))).isInstanceOf(
                 IllegalArgumentException.class);
     }
+
     @Test
     void testProjeterSoldesDebutMois_ListeVide() {
         // Setup
         // Run the test
         assertThat(
                 serviceProjectionUnderTest.projeterSoldesDebutMois(List.of(),
-                        YearMonth.of(2020, Month.JANUARY), YearMonth.of(2020, Month.JANUARY))).isEmpty();
+                        YearMonth.of(2020, Month.JANUARY),
+                        YearMonth.of(2020, Month.JANUARY))).isEmpty();
     }
 
     @Test
@@ -126,9 +130,9 @@ class ServiceProjectionTest {
 
         when(mockJfxMetierInterface.listerPerequationsPourCompte(0L, LocalDate.of(2020, 1, 1),
                 LocalDate.of(2020, 1, 1), Optional.of(true))).thenReturn(
-                        List.of(new Perequation(0, 0, LocalDate.of(2020, 1, 1),
-                                new BigDecimal("0.00"), "libelle", TypeTransaction.PEREQUATION,
-                                true)));
+                List.of(new Perequation(0, 0, LocalDate.of(2020, 1, 1),
+                        new BigDecimal("0.00"), "libelle", TypeTransaction.PEREQUATION,
+                        true)));
 
         // Run the test
         final List<PointProjectionMensuel> result =

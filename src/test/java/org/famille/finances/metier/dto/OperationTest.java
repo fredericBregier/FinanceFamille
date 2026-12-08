@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.filter;
 
 class OperationTest {
 
@@ -31,6 +30,7 @@ class OperationTest {
                 null);
         assertThat(operationAffichage).isEqualTo(operationAffichage2);
     }
+
     @Test
     void testActiveACetteDate_Unique() {
         // Setup

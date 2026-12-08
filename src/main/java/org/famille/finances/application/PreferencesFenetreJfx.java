@@ -17,8 +17,8 @@ public final class PreferencesFenetreJfx {
     }
 
     public static void restaurerTaille(final Stage stage, final String cleFenetre) {
-        final Preferences prefs = Preferences.userNodeForPackage(PreferencesFenetreJfx.class)
-                .node(cleFenetre);
+        final Preferences prefs =
+                Preferences.userNodeForPackage(PreferencesFenetreJfx.class).node(cleFenetre);
 
         final double largeur = prefs.getDouble("width", LARGEUR_DEFAUT);
         final double hauteur = prefs.getDouble("height", HAUTEUR_DEFAUT);
@@ -40,13 +40,13 @@ public final class PreferencesFenetreJfx {
         }
         final double largeur = stage.getWidth();
         final double hauteur = stage.getHeight();
-        if (Double.isNaN(largeur) || Double.isNaN(hauteur)
-                || largeur < LARGEUR_MIN || hauteur < HAUTEUR_MIN) {
+        if (Double.isNaN(largeur) || Double.isNaN(hauteur) || largeur < LARGEUR_MIN ||
+                hauteur < HAUTEUR_MIN) {
             return;
         }
 
-        final Preferences prefs = Preferences.userNodeForPackage(PreferencesFenetreJfx.class)
-                .node(cleFenetre);
+        final Preferences prefs =
+                Preferences.userNodeForPackage(PreferencesFenetreJfx.class).node(cleFenetre);
         prefs.putDouble("width", largeur);
         prefs.putDouble("height", hauteur);
         try {

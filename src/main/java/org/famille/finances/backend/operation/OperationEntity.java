@@ -14,12 +14,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(
-        indexes = {
-                @Index(name = "idx_operations_idcompte_debut", columnList = "idcompte, debut"),
-                @Index(name = "idx_operations_idnature_debut", columnList = "idnature, debut")
-        }
-)
+@Table(indexes = {@Index(name = "idx_operations_idcompte_debut", columnList = "idcompte, debut"),
+        @Index(name = "idx_operations_idnature_debut", columnList = "idnature, debut")})
 public class OperationEntity {
     @Id
     @GeneratedValue

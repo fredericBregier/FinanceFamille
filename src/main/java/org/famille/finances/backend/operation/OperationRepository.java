@@ -92,8 +92,8 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                         .setMontant(operation.montant())
                         .setTypeTransaction(operation.typeTransaction())
                         .setTypeFrequence(operation.typeFrequence())
-                        .setFrequence(operation.frequence())
-                        .setDebut(operation.debut()).setFin(operation.fin());
+                        .setFrequence(operation.frequence()).setDebut(operation.debut())
+                        .setFin(operation.fin());
         persist(operationEntity);
     }
 
