@@ -8,6 +8,7 @@ import org.famille.finances.metier.dto.TypeFrequence;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @ApplicationScoped
 public class OperationRepository implements PanacheRepository<OperationEntity> {
@@ -38,7 +39,8 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
 
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
-                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin)).toList();
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
+                .toList();
     }
 
     @Transactional
@@ -64,7 +66,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
 
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
-                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin))
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
                 .filter(o2 -> o2.activeACetteDate(date)).toList();
     }
 
@@ -75,13 +77,13 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                 .setLabel(operation.label()).setMontant(operation.montant())
                 .setTypeTransaction(operation.typeTransaction())
                 .setTypeFrequence(operation.typeFrequence()).setFrequence(operation.frequence())
-                .setDebut(operation.debut()).setFin(operation.fin());
+                .setDebut(operation.debut()).setFin(operation.fin()).setUuid(operation.uuid());
         persist(operationEntity);
         return new Operation(operationEntity.getId(), operationEntity.getIdCompte(),
                 operationEntity.getIdNature(), operationEntity.getLabel(),
                 operationEntity.getMontant(), operationEntity.getTypeTransaction(),
                 operationEntity.getTypeFrequence(), operationEntity.getFrequence(),
-                operationEntity.getDebut(), operationEntity.getFin());
+                operationEntity.getDebut(), operationEntity.getFin(), operationEntity.getUuid());
     }
 
     @Transactional
@@ -93,13 +95,17 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                         .setTypeTransaction(operation.typeTransaction())
                         .setTypeFrequence(operation.typeFrequence())
                         .setFrequence(operation.frequence()).setDebut(operation.debut())
-                        .setFin(operation.fin());
+                        .setFin(operation.fin()).setUuid(operation.uuid());
         persist(operationEntity);
     }
 
     @Transactional
-    public void removeOperations(final long id, final LocalDate debut) {
-        delete("id = ?1 AND date >= ?2", id, debut);
+    public List<Operation> recupereVirement(final UUID uuid) {
+        final List<OperationEntity> liste = list("uuid", uuid);
+        return liste.stream()
+                .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
+                .toList();
     }
 
     @Transactional

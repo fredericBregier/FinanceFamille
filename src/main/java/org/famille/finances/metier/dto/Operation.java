@@ -3,6 +3,7 @@ package org.famille.finances.metier.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 /**
  * @param id              id technique de l'opération
@@ -18,7 +19,7 @@ import java.time.temporal.ChronoUnit;
  */
 public record Operation(long id, long id_compte, long id_nature, String label, BigDecimal montant,
                         TypeTransaction typeTransaction, TypeFrequence typeFrequence, int frequence,
-                        LocalDate debut, LocalDate fin) {
+                        LocalDate debut, LocalDate fin, UUID uuid) {
     public boolean activeACetteDate(final LocalDate date) {
         if (date.isBefore(debut) || (fin != null && date.isAfter(fin))) {
             return false;
@@ -36,16 +37,12 @@ public record Operation(long id, long id_compte, long id_nature, String label, B
                 return frequence == 0 || semainesEntre % frequence == 0;
             }
             case MENSUEL -> {
-                LocalDate dateDebutCorrigee = debut;
-                if (date.lengthOfMonth() < debut.lengthOfMonth()) {
-                    dateDebutCorrigee = debut.withDayOfMonth(date.lengthOfMonth());
-                }
-                if (date.getDayOfMonth() != dateDebutCorrigee.getDayOfMonth()) {
+                final int jourCible = Math.min(debut.getDayOfMonth(), date.lengthOfMonth());
+                if (date.getDayOfMonth() != jourCible) {
                     return false;
                 }
                 final long moisEntre =
-                        ChronoUnit.MONTHS.between(dateDebutCorrigee.withDayOfMonth(1),
-                                date.withDayOfMonth(1));
+                        ChronoUnit.MONTHS.between(debut.withDayOfMonth(1), date.withDayOfMonth(1));
                 return moisEntre >= 0 && (frequence == 0 || moisEntre % frequence == 0);
             }
             case ANNUEL -> {
@@ -65,6 +62,6 @@ public record Operation(long id, long id_compte, long id_nature, String label, B
 
     public OperationAffichage transforme(final LocalDate date) {
         return new OperationAffichage(id, id_compte, id_nature, label, montant, typeTransaction,
-                typeFrequence, date, frequence, debut, fin);
+                typeFrequence, date, frequence, debut, fin, uuid);
     }
 }

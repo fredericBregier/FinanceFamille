@@ -12,6 +12,7 @@ import org.famille.finances.metier.outils.GestionEuros;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(indexes = {@Index(name = "idx_operations_idcompte_debut", columnList = "idcompte, debut"),
@@ -36,6 +37,7 @@ public class OperationEntity {
     int frequence;
     LocalDate debut;
     LocalDate fin;
+    UUID uuid;
 
     public long getId() {
         return id;
@@ -124,6 +126,15 @@ public class OperationEntity {
 
     public OperationEntity setFin(final LocalDate fin) {
         this.fin = fin;
+        return this;
+    }
+
+    public UUID getUuid() {
+        return uuid;
+    }
+
+    public OperationEntity setUuid(final UUID uuid) {
+        this.uuid = uuid;
         return this;
     }
 }

@@ -28,9 +28,11 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.famille.finances.application.OutilsJfx;
 import org.famille.finances.application.operation.OperationDialog;
+import org.famille.finances.application.operation.VirementDialog;
 import org.famille.finances.application.perequation.PerequationDialog;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Nature;
+import org.famille.finances.metier.dto.Operation;
 import org.famille.finances.metier.dto.OperationAffichage;
 import org.famille.finances.metier.dto.Perequation;
 import org.famille.finances.metier.dto.TypeFrequence;
@@ -39,6 +41,7 @@ import org.famille.finances.metier.outils.GestionEuros;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.CalculDeltaAjustement;
 import org.famille.finances.metier.usecase.CalculParMois;
+import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -79,6 +82,7 @@ public class DetailCompteStage extends Stage {
     private final JfxMetierInterface jfxMetierInterface;
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
+    private final VirementService virementService;
     private long idCompte;
     private long idNature;
     private YearMonth anneeMoisCourant = YearMonth.now(Clock.systemDefaultZone());
@@ -89,13 +93,15 @@ public class DetailCompteStage extends Stage {
                              final List<Nature> natures,
                              final JfxMetierInterface jfxMetierInterface,
                              final CalculParMois calculParMois,
-                             final CalculDeltaAjustement calculDeltaAjustement) {
+                             final CalculDeltaAjustement calculDeltaAjustement,
+                             final VirementService virementService) {
         this.idCompte = idCompte;
         this.comptes = comptes;
         this.natures = natures;
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
+        this.virementService = virementService;
         mapNature.putAll(
                 natures.stream().collect(Collectors.toMap(Nature::id, Function.identity())));
         setTitle("Détails par Compte");
@@ -121,6 +127,35 @@ public class DetailCompteStage extends Stage {
     private HBox creerBarreBas() {
         final Button btnAddOperation = new Button("Nouvelle opération");
         btnAddOperation.setOnAction(e -> handleEditOrAddOperation(null, false));
+        final Button btnDuplicate = new Button("Dupliquer opération");
+        btnDuplicate.disableProperty().bind(Bindings.createBooleanBinding(() -> {
+            final OperationAffichage selected =
+                    operationsView.getSelectionModel().getSelectedItem();
+            return selected == null || isPerequationOuInteret(selected);
+        }, operationsView.getSelectionModel().selectedItemProperty()));
+        btnDuplicate.setOnAction(e -> {
+            final OperationAffichage selected =
+                    operationsView.getSelectionModel().getSelectedItem();
+            if (selected != null && !isPerequationOuInteret(selected)) {
+                handleEditOrAddOperation(selected, true);
+            }
+        });
+
+        final Button btnAddVirement = new Button("Nouveau Virement");
+        btnAddVirement.setOnAction(e -> handleEditOrAddVirement(null, false));
+        final Button btnDuplicateVirement = new Button("Dupliquer Virement");
+        btnDuplicateVirement.disableProperty().bind(Bindings.createBooleanBinding(() -> {
+            final OperationAffichage selected =
+                    operationsView.getSelectionModel().getSelectedItem();
+            return selected == null || selected.uuid() == null;
+        }, operationsView.getSelectionModel().selectedItemProperty()));
+        btnDuplicateVirement.setOnAction(e -> {
+            final OperationAffichage selected =
+                    operationsView.getSelectionModel().getSelectedItem();
+            if (selected != null && selected.uuid() != null) {
+                handleEditOrAddVirement(selected, true);
+            }
+        });
 
         final Button btnPerequation = new Button("Ajouter une Péréquation");
         btnPerequation.setOnAction(e -> ajouterPerequation());
@@ -129,7 +164,9 @@ public class DetailCompteStage extends Stage {
         btnClose.setOnAction(e -> close());
 
         // Un espace flexible ou un espacement fixe entre les boutons
-        final HBox bottomBar = new HBox(SPACING, btnAddOperation, btnPerequation, btnClose);
+        final HBox bottomBar =
+                new HBox(SPACING, btnAddOperation, btnDuplicate, btnPerequation, btnAddVirement,
+                        btnDuplicateVirement, btnClose);
         bottomBar.setAlignment(Pos.CENTER_RIGHT);
         bottomBar.setPadding(new Insets(TOP_RIGHT_BOTTOM_LEFT));
         return bottomBar;
@@ -293,22 +330,35 @@ public class DetailCompteStage extends Stage {
 
             duplicateItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    handleEditOrAddOperation(row.getItem(), true);
+                    if (row.getItem().uuid() != null) {
+                        handleEditOrAddVirement(row.getItem(), true);
+                    } else {
+                        handleEditOrAddOperation(row.getItem(), true);
+                    }
                 }
             });
             editItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    handleEditOrAddOperation(row.getItem(), false);
+                    if (row.getItem().uuid() != null) {
+                        handleEditOrAddVirement(row.getItem(), false);
+                    } else {
+                        handleEditOrAddOperation(row.getItem(), false);
+                    }
                 }
             });
 
             deleteItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    handleDeleteOperation(row.getItem());
+                    if (row.getItem().uuid() != null) {
+                        handleDeleteVirement(row.getItem());
+                    } else {
+                        handleDeleteOperation(row.getItem());
+                    }
                 }
             });
 
-            contextMenu.getItems().addAll(editItem, new SeparatorMenuItem(), deleteItem);
+            contextMenu.getItems().addAll(editItem, new SeparatorMenuItem(), duplicateItem,
+                    new SeparatorMenuItem(), deleteItem);
 
             // N'affiche le menu contextuel que sur les lignes non vides
             row.contextMenuProperty()
@@ -328,10 +378,23 @@ public class DetailCompteStage extends Stage {
                     operationsView.getSelectionModel().getSelectedItem();
             if (selectedRow != null &&
                     (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE)) {
-                handleDeleteOperation(selectedRow);
+                if (selectedRow.uuid() != null) {
+                    handleDeleteVirement(selectedRow);
+                } else {
+                    handleDeleteOperation(selectedRow);
+                }
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 operationsView.getSelectionModel().clearSelection();
+            } else if (event.isShortcutDown() && event.getCode() == KeyCode.D &&
+                    selectedRow != null && !isPerequationOuInteret(selectedRow)) {
+                if (selectedRow.uuid() != null) {
+                    handleEditOrAddVirement(selectedRow, true);
+                } else {
+                    handleEditOrAddOperation(selectedRow, true);
+                }
             }
+
+            event.consume();
         });
     }
 
@@ -425,7 +488,7 @@ public class DetailCompteStage extends Stage {
                 return;
             }
             final PerequationDialog dialog =
-                    new PerequationDialog(this, idCompte, perequation, comptes);
+                    new PerequationDialog(this, idCompte, perequation, comptes, dateParDefautPourMoisCourant());
             dialog.showAndWait().ifPresent(updatedOperation -> {
                 // 1. Mise à jour en base de données via le repository
                 final OperationAffichage finalOp =
@@ -457,7 +520,7 @@ public class DetailCompteStage extends Stage {
         } else {
             final OperationDialog dialog =
                     new OperationDialog(this, comptes, natures, idCompte, idNature, operationToEdit,
-                            duplicate);
+                            duplicate, dateParDefautPourMoisCourant());
 
             dialog.showAndWait().ifPresent(updatedOperation -> {
                 // 1. Mise à jour en base de données via le repository
@@ -550,6 +613,104 @@ public class DetailCompteStage extends Stage {
         return false;
     }
 
+    private void handleEditOrAddVirement(final OperationAffichage operationToEdit,
+                                         final boolean duplicate) {
+        // Ouvre le dialogue en mode édition en lui passant l'opération existante
+        final VirementDialog dialog =
+                new VirementDialog(this, comptes, idCompte, operationToEdit, duplicate,
+                        dateParDefautPourMoisCourant());
+
+        dialog.showAndWait().ifPresent(updatedVirement -> {
+            // 1. Mise à jour en base de données via le repository
+            final OperationAffichage finalOp;
+            if (operationToEdit == null || duplicate) {
+                final Operation operation =
+                        virementService.creerVirement(updatedVirement.operationAffichage(),
+                                updatedVirement.id_compte_cible());
+                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
+            } else {
+                final Operation operation =
+                        virementService.modifierVirement(updatedVirement.operationAffichage(),
+                                updatedVirement.id_compte_cible());
+                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
+            }
+
+            if (operationToEdit == null || duplicate) {
+                operationsMoisEnCours.add(finalOp);
+            } else {
+                final OperationAffichage select =
+                        operationsView.getSelectionModel().getSelectedItem();
+                final int index = operationsMoisEnCours.indexOf(select);
+                if (index >= 0) {
+                    operationsMoisEnCours.set(index, updatedVirement.operationAffichage());
+                } else {
+                    operationsMoisEnCours.add(updatedVirement.operationAffichage());
+                }
+            }
+            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
+            // l'affichage
+            chargerOperationsDuMois();
+        });
+    }
+
+    private void handleDeleteVirement(final OperationAffichage operationToDelete) {
+        final Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(this);
+        alert.setTitle("Suppression d'un Virement");
+        alert.setHeaderText("Confirmer la suppression");
+        alert.setContentText(
+                "Voulez-vous vraiment supprimer le Virement : « " + operationToDelete.label() +
+                        " »  de " + operationToDelete.montant() + " ?");
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                // 1. Suppression effective en base de données via le repository
+                if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE)) {
+                    if (!handleDeleteVirementRecurrente(operationToDelete)) {
+                        // Refusé par l'utilisateur
+                        return;
+                    }
+                } else {
+                    virementService.supprimerVirement(operationToDelete);
+                }
+                // Suppression des Perequations et Interets à compter de cette date
+                if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE) &&
+                        operationToDelete.id() != ID_EMPTY) {
+                    final List<OperationAffichage> toDelete = operationsMoisEnCours.stream()
+                            .filter(o -> o.id() == operationToDelete.id()).toList();
+                    operationsMoisEnCours.removeAll(toDelete);
+                } else {
+                    operationsMoisEnCours.remove(operationToDelete);
+                }
+                calculDeltaAjustement.invalideDeltaCompte(operationToDelete.id_compte(),
+                        operationToDelete.date());
+                chargerOperationsDuMois();
+            }
+        });
+    }
+
+    private boolean handleDeleteVirementRecurrente(final OperationAffichage operationToDelete) {
+        final Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        // Récupération dynamique de la fenêtre parente (Stage) depuis la vue actuelle (cette VBox)
+        if (getScene() != null && getScene().getWindow() != null) {
+            alert.initOwner(getScene().getWindow());
+        }
+        alert.setTitle("Suppression d'un Virement récurrent");
+        alert.setHeaderText(
+                "Confirmer la suppression du Virement récurrent « " + operationToDelete.label() +
+                        " »");
+        alert.setContentText(
+                "Attention : cette action supprimera également tous les virements associés " +
+                        "passées ou futures et rechargera en conséquence le budget de ce compte.");
+
+        final Optional<ButtonType> bouton = alert.showAndWait();
+        if (bouton.isPresent() && bouton.get().equals(ButtonType.OK)) {
+            virementService.supprimerVirement(operationToDelete);
+            return true;
+        }
+        return false;
+    }
+
     private void chargerOperationsDuMois() {
         final LocalDate startDate = anneeMoisCourant.atDay(1);
         final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
@@ -565,7 +726,7 @@ public class DetailCompteStage extends Stage {
     }
 
     private void ajouterPerequation() {
-        final PerequationDialog dialog = new PerequationDialog(this, idCompte, null, comptes);
+        final PerequationDialog dialog = new PerequationDialog(this, idCompte, null, comptes, dateParDefautPourMoisCourant());
 
         dialog.showAndWait().ifPresent(newAdjustment -> {
             // 1. Sauvegarde en base de données via le repository
@@ -579,5 +740,17 @@ public class DetailCompteStage extends Stage {
                     newAdjustment.date());
             chargerOperationsDuMois();
         });
+    }
+
+    private LocalDate dateParDefautPourMoisCourant() {
+        final LocalDate aujourdHui = LocalDate.now(Clock.systemDefaultZone());
+        final YearMonth moisActuel = YearMonth.from(aujourdHui);
+
+        if (anneeMoisCourant.equals(moisActuel)) {
+            // Si on consulte le mois en cours, garder la date du jour est souvent le plus naturel
+            return aujourdHui;
+        }
+        // Sinon, proposer le 1er du mois consulté (ou aujourd'hui clampé à la fin du mois)
+        return anneeMoisCourant.atDay(1);
     }
 }

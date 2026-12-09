@@ -23,6 +23,7 @@ import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.CalculDeltaAjustement;
 import org.famille.finances.metier.usecase.CalculParMois;
+import org.famille.finances.metier.usecase.VirementService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,13 +45,16 @@ public class NatureView {
     private final JfxMetierInterface jfxMetierInterface;
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
+    private final VirementService virementService;
 
     public NatureView(final JfxMetierInterface jfxMetierInterface,
                       final CalculParMois calculParMois,
-                      final CalculDeltaAjustement calculDeltaAjustement) {
+                      final CalculDeltaAjustement calculDeltaAjustement,
+                      final VirementService virementService) {
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
+        this.virementService = virementService;
     }
 
 
@@ -96,12 +100,12 @@ public class NatureView {
 
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
-                    new DetailNatureStage(compteList, idMasque, natureList, jfxMetierInterface,
-                            calculParMois, calculDeltaAjustement).showAndWait();
+                    new DetailNatureStage(compteList, idMasque, natureObservableList, jfxMetierInterface,
+                            calculParMois, calculDeltaAjustement, virementService).showAndWait();
                 }
             });
             final ContextMenu contextMenu = new ContextMenu();
-            final MenuItem deleteItem = new MenuItem("Supprimer la id_nature");
+            final MenuItem deleteItem = new MenuItem("Supprimer la Nature");
 
             deleteItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
@@ -147,12 +151,12 @@ public class NatureView {
         if (vbox.getScene() != null && vbox.getScene().getWindow() != null) {
             alert.initOwner(vbox.getScene().getWindow());
         }
-        alert.setTitle("Suppression d'une id_nature");
+        alert.setTitle("Suppression d'une Nature");
         alert.setHeaderText(
-                "Confirmer la suppression de la id_nature « " + toDelete.libelle() + " »");
+                "Confirmer la suppression de la Nature « " + toDelete.libelle() + " »");
         alert.setContentText(
                 "Attention : cette action supprimera également toutes les opérations liées à " +
-                        "cette id_nature de manière définitive.");
+                        "cette Nature de manière définitive.");
 
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {

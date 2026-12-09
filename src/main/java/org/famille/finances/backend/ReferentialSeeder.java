@@ -13,6 +13,7 @@ public class ReferentialSeeder {
     public static final long ID_SOLDE_OPERATION = 1;
     public static final long ID_PEREQUATION_OPERATION = 2;
     public static final long ID_INTERETS_OPERATION = 3;
+    public static final long ID_VIREMENT_OPERATION = 4;
     public static final String INSERT_INTO = "insert into natureentity (id, libelle) values (";
     private final NatureRepository natureRepository;
     private final EntityManager em;
@@ -33,9 +34,11 @@ public class ReferentialSeeder {
                     .asStatement().execute();
             em.createNativeQuery(INSERT_INTO + ID_INTERETS_OPERATION + ", 'INTERETS')")
                     .asStatement().execute();
+            em.createNativeQuery(INSERT_INTO + ID_VIREMENT_OPERATION + ", 'VIREMENT')")
+                    .asStatement().execute();
 
             em.createNativeQuery(
-                            "ALTER SEQUENCE natureentity_seq RESTART WITH " + (ID_INTERETS_OPERATION + 1))
+                            "ALTER SEQUENCE natureentity_seq RESTART WITH " + (ID_VIREMENT_OPERATION + 1))
                     .asStatement().execute();
         }
     }

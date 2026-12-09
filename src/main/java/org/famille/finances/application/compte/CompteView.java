@@ -25,6 +25,7 @@ import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.CalculDeltaAjustement;
 import org.famille.finances.metier.usecase.CalculParMois;
+import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -50,13 +51,16 @@ public class CompteView {
     private final JfxMetierInterface jfxMetierInterface;
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
+    private final VirementService virementService;
 
     public CompteView(final JfxMetierInterface jfxMetierInterface,
                       final CalculParMois calculParMois,
-                      final CalculDeltaAjustement calculDeltaAjustement) {
+                      final CalculDeltaAjustement calculDeltaAjustement,
+                      final VirementService virementService) {
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
+        this.virementService = virementService;
     }
 
 
@@ -176,8 +180,8 @@ public class CompteView {
 
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
-                    new DetailCompteStage(idMasque, comptesObservables, natureList,
-                            jfxMetierInterface, calculParMois, calculDeltaAjustement).showAndWait();
+                    new DetailCompteStage(idMasque, comptesObservables, natureObservables,
+                            jfxMetierInterface, calculParMois, calculDeltaAjustement, virementService).showAndWait();
                     refresh();
                 }
             });

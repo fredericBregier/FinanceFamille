@@ -2,6 +2,7 @@ package org.famille.finances.metier.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * @param id              id technique de l'opération
@@ -20,18 +21,21 @@ import java.time.LocalDate;
 public record OperationAffichage(long id, long id_compte, long id_nature, String label,
                                  BigDecimal montant, TypeTransaction typeTransaction,
                                  TypeFrequence typeFrequence, LocalDate date, int frequence,
-                                 LocalDate debut, LocalDate fin) {
+                                 LocalDate debut, LocalDate fin, UUID uuid) {
+    /**
+     * Pour une Perequation ou Interets
+     */
     public OperationAffichage(final long id, final long id_compte, final long id_nature,
                               final String label, final BigDecimal montant,
                               final TypeTransaction typeTransaction, final LocalDate date,
                               final boolean isAutomatique) {
         this(id, id_compte, id_nature, label, montant, typeTransaction, TypeFrequence.UNIQUE, date,
-                isAutomatique ? 1 : 0, date, null);
+                isAutomatique ? 1 : 0, date, null, null);
     }
 
     public Operation transformeOperation() {
         return new Operation(id, id_compte, id_nature, label, montant, typeTransaction,
-                typeFrequence, frequence, debut, fin);
+                typeFrequence, frequence, debut, fin, uuid);
     }
 
     public Perequation transformePerequation() {

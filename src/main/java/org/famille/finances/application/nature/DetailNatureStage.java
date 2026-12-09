@@ -38,6 +38,7 @@ import org.famille.finances.metier.dto.TypeTransaction;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.CalculDeltaAjustement;
 import org.famille.finances.metier.usecase.CalculParMois;
+import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -82,21 +83,26 @@ public class DetailNatureStage extends Stage {
     private final JfxMetierInterface jfxMetierInterface;
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
+    private final VirementService virementService;
     private long idNature;
     private YearMonth anneeMoisCourant = YearMonth.now(Clock.systemDefaultZone());
+
+    // FIXME gérer les Virements
 
     // Le constructeur reçoit directement l'ID
     public DetailNatureStage(final List<Compte> comptes, final long idNature,
                              final List<Nature> natures,
                              final JfxMetierInterface jfxMetierInterface,
                              final CalculParMois calculParMois,
-                             final CalculDeltaAjustement calculDeltaAjustement) {
+                             final CalculDeltaAjustement calculDeltaAjustement,
+                             final VirementService virementService) {
         this.comptes = comptes;
         this.idNature = idNature;
         this.natures = natures;
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
+        this.virementService = virementService;
         mapCompte.putAll(
                 comptes.stream().collect(Collectors.toMap(Compte::id, Function.identity())));
         setTitle("Détails par Nature");
@@ -328,7 +334,8 @@ public class DetailNatureStage extends Stage {
                 }
             });
 
-            contextMenu.getItems().addAll(editItem, new SeparatorMenuItem(), deleteItem);
+            contextMenu.getItems().addAll(editItem, new SeparatorMenuItem(),
+             duplicateItem,       new SeparatorMenuItem(), deleteItem);
 
             // N'affiche le menu contextuel que sur les lignes non vides
             row.contextMenuProperty()
@@ -351,7 +358,12 @@ public class DetailNatureStage extends Stage {
                 handleDeleteOperation(selectedRow);
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 operationsView.getSelectionModel().clearSelection();
+            } else if (event.isShortcutDown() && event.getCode() == KeyCode.D &&
+                    selectedRow != null && !isPerequationOuInteret(selectedRow)) {
+                handleEditOrAddOperation(selectedRow, true);
             }
+
+            event.consume();
         });
     }
 
@@ -376,7 +388,7 @@ public class DetailNatureStage extends Stage {
                 return;
             }
             final PerequationDialog dialog =
-                    new PerequationDialog(this, operationToEdit.id_compte(), perequation, comptes);
+                    new PerequationDialog(this, operationToEdit.id_compte(), perequation, comptes, dateParDefautPourMoisCourant());
             dialog.showAndWait().ifPresent(updatedOperation -> {
                 // 1. Mise à jour en base de données via le repository
                 final OperationAffichage finalOp =
@@ -408,7 +420,7 @@ public class DetailNatureStage extends Stage {
         } else {
             final OperationDialog dialog =
                     new OperationDialog(this, comptes, natures, operationToEdit.id_compte(),
-                            idNature, operationToEdit, duplicate);
+                            idNature, operationToEdit, duplicate, dateParDefautPourMoisCourant());
 
             dialog.showAndWait().ifPresent(updatedOperation -> {
                 // 1. Mise à jour en base de données via le repository
@@ -505,5 +517,16 @@ public class DetailNatureStage extends Stage {
             return true;
         }
         return false;
+    }
+    private LocalDate dateParDefautPourMoisCourant() {
+        final LocalDate aujourdHui = LocalDate.now(Clock.systemDefaultZone());
+        final YearMonth moisActuel = YearMonth.from(aujourdHui);
+
+        if (anneeMoisCourant.equals(moisActuel)) {
+            // Si on consulte le mois en cours, garder la date du jour est souvent le plus naturel
+            return aujourdHui;
+        }
+        // Sinon, proposer le 1er du mois consulté (ou aujourd'hui clampé à la fin du mois)
+        return anneeMoisCourant.atDay(1);
     }
 }

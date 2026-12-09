@@ -47,7 +47,8 @@ public class OperationDialog extends Dialog<OperationAffichage> {
 
     public OperationDialog(final Stage ownerStage, final List<Compte> comptes,
                            final List<Nature> natures, final long compteId, final long natureId,
-                           final OperationAffichage operationToEdit, final boolean duplication) {
+                           final OperationAffichage operationToEdit, final boolean duplication,
+                           final LocalDate jourActuel) {
         this.existingOperationId = operationToEdit != null ? operationToEdit.id() : null;
 
         if (ownerStage != null) {
@@ -55,7 +56,11 @@ public class OperationDialog extends Dialog<OperationAffichage> {
             initModality(Modality.APPLICATION_MODAL);
         }
 
-        setTitle(operationToEdit == null ? "Nouvelle opération" : "Modifier l'opération");
+        if (duplication) {
+            setTitle("Création d'un duplicat de l'opération");
+        } else {
+            setTitle(operationToEdit == null ? "Nouvelle opération" : "Modifier l'opération");
+        }
         setHeaderText("Saisissez les détails de l'opération.");
 
         final ButtonType saveButtonType =
@@ -119,6 +124,8 @@ public class OperationDialog extends Dialog<OperationAffichage> {
                     comptes.stream().filter(a -> a.id() == operationToEdit.id_compte()).findFirst()
                             .orElse(comptes.getFirst()));
         } else {
+            datePicker.setValue(jourActuel);
+            datePickerFin.setValue(null);
             typeComboBox.getSelectionModel().select(TypeTransaction.DEPENSE);
             frequenceComboBox.getSelectionModel().select(TypeFrequence.UNIQUE);
             final Nature targetNature = natures.stream().filter(a -> a.id() == natureId).findFirst()
@@ -140,7 +147,7 @@ public class OperationDialog extends Dialog<OperationAffichage> {
         grid.add(montantField, 1, 3);
         grid.add(new Label("Type :"), 0, 4);
         grid.add(typeComboBox, 1, 4);
-        grid.add(new Label("Nature (ID) :"), 0, 5);
+        grid.add(new Label("Nature :"), 0, 5);
         grid.add(natureComboBox, 1, 5);
         grid.add(new Label("Fréquence :"), 0, 6);
         grid.add(frequenceComboBox, 1, 6);
@@ -179,7 +186,7 @@ public class OperationDialog extends Dialog<OperationAffichage> {
                                     ID_EMPTY;
 
                     return new OperationAffichage(idOp, accountId, nature.id(), label, montant,
-                            type, freq, date, freqCount, date, dateFin);
+                            type, freq, date, freqCount, date, dateFin, null);
                 } catch (NumberFormatException _) {
                     OutilsJfx.showAlert("Erreur de saisie",
                             "Le montant de l'opération doit être un nombre valide.");

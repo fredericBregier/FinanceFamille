@@ -36,7 +36,8 @@ public class PerequationDialog extends Dialog<Perequation> {
     private final ComboBox<Compte> accountComboBox = new ComboBox<>();
 
     public PerequationDialog(final Stage ownerStage, final long idCompte,
-                             final Perequation existant, final List<Compte> comptes) {
+                             final Perequation existant, final List<Compte> comptes,
+                             final LocalDate jourActuel) {
         if (ownerStage != null) {
             initOwner(ownerStage);
             initModality(Modality.APPLICATION_MODAL);
@@ -80,6 +81,7 @@ public class PerequationDialog extends Dialog<Perequation> {
                     comptes.stream().filter(a -> a.id() == existant.id_compte()).findFirst()
                             .orElse(comptes.getFirst()));
         } else {
+            datePicker.setValue(jourActuel);
             accountComboBox.setValue(comptes.stream().filter(a -> a.id() == idCompte).findFirst()
                     .orElse(comptes.getFirst()));
         }

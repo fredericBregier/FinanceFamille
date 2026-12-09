@@ -15,6 +15,7 @@ import org.jboss.logging.Logger;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
 
@@ -160,6 +161,10 @@ public class JfxMetierInterface {
     public Operation creerOperation(final Operation operation) {
         LOG.debugf("creerOperation %s", operation);
         return operationRepository.creerOperation(operation);
+    }
+
+    public List<Operation> recupereVirement(final UUID uuid) {
+        return operationRepository.recupereVirement(uuid);
     }
 
     public void mettreAJourOperation(final Operation operation) {
