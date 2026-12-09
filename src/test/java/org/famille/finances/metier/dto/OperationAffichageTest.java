@@ -24,7 +24,7 @@ class OperationAffichageTest {
         // Setup
         final Operation expectedResult = new Operation(0L, 0L, 0L, "label", new BigDecimal("0.00"),
                 TypeTransaction.PEREQUATION, TypeFrequence.UNIQUE, 0, LocalDate.of(2020, 1, 1),
-                null);
+                null, null);
 
         // Run the test
         final Operation result = operationAffichageUnderTest.transformeOperation();

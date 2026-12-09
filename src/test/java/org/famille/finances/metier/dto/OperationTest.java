@@ -20,14 +20,14 @@ class OperationTest {
         final Operation operationUnderTest =
                 new Operation(0L, 1L, 2L, "label", BigDecimal.ZERO, TypeTransaction.PEREQUATION,
                         TypeFrequence.UNIQUE, 3, LocalDate.of(2020, 1, 2),
-                        null);
+                        null, null);
         // Run the test
         final OperationAffichage operationAffichage =
                 operationUnderTest.transforme(LocalDate.of(2020, 1, 3));
         final OperationAffichage operationAffichage2 = new OperationAffichage(0, 1, 2, "label",
                 BigDecimal.ZERO, TypeTransaction.PEREQUATION, TypeFrequence.UNIQUE,
                 LocalDate.of(2020, 1, 3), 3, LocalDate.of(2020, 1, 2),
-                null);
+                null, null);
         assertThat(operationAffichage).isEqualTo(operationAffichage2);
     }
 
@@ -37,7 +37,7 @@ class OperationTest {
         final Operation operationUnderTest =
                 new Operation(0L, 0L, 0L, "label", BigDecimal.ZERO, TypeTransaction.PEREQUATION,
                         TypeFrequence.UNIQUE, 0, LocalDate.of(2020, 1, 2),
-                        null);
+                        null, null);
         // Run the test
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 1))).isFalse();
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 2))).isTrue();
@@ -51,7 +51,7 @@ class OperationTest {
                 new Operation(0L, 0L, 0L, "label", BigDecimal.ZERO,
                         TypeTransaction.PEREQUATION,
                         TypeFrequence.HEBDOMADAIRE, 2, LocalDate.of(2020, 1, 2),
-                        LocalDate.of(2020, 2, 1));
+                        LocalDate.of(2020, 2, 1), null);
         // Run the test0
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 1))).isFalse();
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 2))).isTrue();
@@ -67,7 +67,7 @@ class OperationTest {
         final Operation operationUnderTest =
                 new Operation(0L, 0L, 0L, "label", BigDecimal.ZERO, TypeTransaction.PEREQUATION,
                         TypeFrequence.MENSUEL, 2, LocalDate.of(2020, 1, 2),
-                        LocalDate.of(2020, 4, 1));
+                        LocalDate.of(2020, 4, 1), null);
         // Run the test
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 1))).isFalse();
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 2))).isTrue();
@@ -82,7 +82,7 @@ class OperationTest {
         final Operation operationUnderTest =
                 new Operation(0L, 0L, 0L, "label", BigDecimal.ZERO, TypeTransaction.PEREQUATION,
                         TypeFrequence.ANNUEL, 2, LocalDate.of(2020, 1, 2),
-                        LocalDate.of(2023, 1, 1));
+                        LocalDate.of(2023, 1, 1), null);
         // Run the test
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 1))).isFalse();
         assertThat(operationUnderTest.activeACetteDate(LocalDate.of(2020, 1, 2))).isTrue();

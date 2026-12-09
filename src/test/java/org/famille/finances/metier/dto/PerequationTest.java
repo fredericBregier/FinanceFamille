@@ -25,7 +25,7 @@ class PerequationTest {
         final OperationAffichage expectedResult =
                 new OperationAffichage(0L, 0L, 2L, "libelle", new BigDecimal("0.00"),
                         TypeTransaction.PEREQUATION, TypeFrequence.UNIQUE, LocalDate.of(2020, 1, 1),
-                        0, LocalDate.of(2020, 1, 1), null);
+                        0, LocalDate.of(2020, 1, 1), null, null);
 
         // Run the test
         final OperationAffichage result = perequationUnderTest.transformePerequation();
@@ -40,7 +40,7 @@ class PerequationTest {
         final OperationAffichage expectedResult =
                 new OperationAffichage(0L, 0L, 3L, "libelle", new BigDecimal("0.00"),
                         TypeTransaction.PEREQUATION, TypeFrequence.UNIQUE, LocalDate.of(2020, 1, 1),
-                        1, LocalDate.of(2020, 1, 1), null);
+                        1, LocalDate.of(2020, 1, 1), null, null);
 
         // Run the test
         final OperationAffichage result = perequationUnderTest.transformeInteret();
