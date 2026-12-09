@@ -14,6 +14,11 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 
 @ApplicationScoped
@@ -29,6 +34,10 @@ public class ServiceSauvegardeH2 {
     public static final String EXTENSION_BASE_ZIP = ".zip";
     public static final String EXTENSION_ZIP = "*" + EXTENSION_BASE_ZIP;
     public static final String SAUVEGARDE_FINANCES_ZIP = SAUVEGARDE_FINANCES + EXTENSION_BASE_ZIP;
+    public static final int MAX_SAUVEGARDES_AUTO = 10;
+    public static final String PREFIXE_SAUVEGARDE_AUTO = SAUVEGARDE_FINANCES + "-auto-";
+    private static final DateTimeFormatter FORMAT_HORODATAGE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
     private final AgroalDataSource dataSource;
     private final EntityManager em;
     private final EntityManagerFactory emf;
@@ -38,6 +47,44 @@ public class ServiceSauvegardeH2 {
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource ne doit pas être null");
         this.em = em;
         this.emf = emf;
+    }
+
+    /**
+     * Exécute une sauvegarde ZIP automatique dans {@code dossierSauvegardes}
+     * puis conserve uniquement les {@link #MAX_SAUVEGARDES_AUTO} plus récentes.
+     */
+    public Path sauvegarderAutoZipAvecRotation(final Path dossierSauvegardes) throws SQLException,
+            IOException {
+        Objects.requireNonNull(dossierSauvegardes, "dossierSauvegardes ne doit pas être null");
+
+        final Path dossierNormalise = dossierSauvegardes.toAbsolutePath().normalize();
+        Files.createDirectories(dossierNormalise);
+
+        final String horodatage =
+                LocalDateTime.now(Clock.systemDefaultZone()).format(FORMAT_HORODATAGE);
+        final Path cible =
+                dossierNormalise.resolve(PREFIXE_SAUVEGARDE_AUTO + horodatage + EXTENSION_BASE_ZIP);
+
+        final Path fichierCree = exporterBackupZip(cible);
+        purgerSauvegardesAuto(dossierNormalise);
+        return fichierCree;
+    }
+
+    private void purgerSauvegardesAuto(final Path dossier) throws IOException {
+        final List<Path> fichiers;
+        try (final var stream = Files.list(dossier)) {
+            fichiers = stream.filter(Files::isRegularFile).filter(p -> {
+                        final String nom = p.getFileName().toString();
+                        return nom.startsWith(ServiceSauvegardeH2.PREFIXE_SAUVEGARDE_AUTO) &&
+                                nom.endsWith(ServiceSauvegardeH2.EXTENSION_BASE_ZIP);
+                    })
+                    // yyyy-MM-dd_HH-mm-ss se trie chronologiquement par ordre alphabétique
+                    .sorted(Comparator.comparing(Path::getFileName).reversed()).toList();
+        }
+
+        for (int i = ServiceSauvegardeH2.MAX_SAUVEGARDES_AUTO; i < fichiers.size(); i++) {
+            Files.deleteIfExists(fichiers.get(i));
+        }
     }
 
     public Path exporterBackupZip(final Path fichierZipCible) throws SQLException, IOException {
