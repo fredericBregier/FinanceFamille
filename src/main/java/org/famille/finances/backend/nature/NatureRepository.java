@@ -21,7 +21,7 @@ public class NatureRepository implements PanacheRepository<NatureEntity> {
 
     @Transactional
     public List<Nature> listNatures() {
-        return listAll(Sort.ascending("id")).stream()
+        return listAll(Sort.ascending("libelle")).stream()
                 .filter(n -> n.id != ReferentialSeeder.ID_SOLDE_OPERATION &&
                         n.id != ReferentialSeeder.ID_INTERETS_OPERATION)
                 .map(n -> new Nature(n.getId(), n.getLibelle())).toList();
@@ -29,7 +29,7 @@ public class NatureRepository implements PanacheRepository<NatureEntity> {
 
     @Transactional
     public List<Nature> listAllNatures() {
-        return listAll(Sort.ascending("id")).stream()
+        return listAll(Sort.ascending("libelle")).stream()
                 .map(n -> new Nature(n.getId(), n.getLibelle())).toList();
     }
 

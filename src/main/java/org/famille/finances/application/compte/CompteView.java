@@ -30,8 +30,6 @@ import org.famille.finances.metier.usecase.VirementService;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 import static org.famille.finances.application.OutilsJfx.FX_ALIGNMENT_MONTANT;
@@ -44,7 +42,6 @@ import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 public class CompteView {
     // On transforme la liste Java classique en ObservableList (magie réactive JavaFX)
     private final ObservableList<Compte> comptesObservables = FXCollections.observableArrayList();
-    private final List<Nature> natureList = new ArrayList<>();
     private final ObservableList<Nature> natureObservables = FXCollections.observableArrayList();
     private final TableView<Compte> tableView = new TableView<>();
     private final VBox vbox = new VBox(TOP_RIGHT_BOTTOM_LEFT);
@@ -181,7 +178,8 @@ public class CompteView {
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
                     new DetailCompteStage(idMasque, comptesObservables, natureObservables,
-                            jfxMetierInterface, calculParMois, calculDeltaAjustement, virementService).showAndWait();
+                            jfxMetierInterface, calculParMois, calculDeltaAjustement,
+                            virementService).showAndWait();
                     refresh();
                 }
             });
@@ -221,8 +219,6 @@ public class CompteView {
     private void recupererLesNatures() {
         // On appelle notre fonction de base de données
         natureObservables.setAll(jfxMetierInterface.listerNatures());
-        natureList.clear();
-        natureList.addAll(jfxMetierInterface.listerAllNatures());
     }
 
     public void refresh() {

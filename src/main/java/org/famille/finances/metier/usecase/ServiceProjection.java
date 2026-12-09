@@ -1,7 +1,6 @@
 package org.famille.finances.metier.usecase;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.LigneProjectionMensuelle;
 import org.famille.finances.metier.dto.Perequation;
@@ -41,7 +40,6 @@ public class ServiceProjection {
      * @param moisDebut premier mois inclus de la projection
      * @param moisFin   dernier mois inclus de la projection
      */
-    @Transactional
     public List<PointProjectionMensuel> projeterSoldesDebutMois(final Collection<Long> compteIds,
                                                                 final YearMonth moisDebut,
                                                                 final YearMonth moisFin) {

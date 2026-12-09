@@ -6,7 +6,8 @@ public record VirementAffichage(OperationAffichage operationAffichage, long id_c
                 operationAffichage.id_nature(), operationAffichage.label(),
                 operationAffichage.montant(), operationAffichage.typeTransaction(),
                 operationAffichage.typeFrequence(), operationAffichage.frequence(),
-                operationAffichage.debut(), operationAffichage.fin(), operationAffichage.uuid());
+                operationAffichage.debut(), operationAffichage.fin(),
+                operationAffichage.virement());
     }
 
     public Operation transformeOperationCible() {
@@ -16,6 +17,7 @@ public record VirementAffichage(OperationAffichage operationAffichage, long id_c
                 operationAffichage.typeTransaction().equals(TypeTransaction.DEPENSE) ?
                         TypeTransaction.RECETTE : TypeTransaction.DEPENSE,
                 operationAffichage.typeFrequence(), operationAffichage.frequence(),
-                operationAffichage.debut(), operationAffichage.fin(), operationAffichage.uuid());
+                operationAffichage.debut(), operationAffichage.fin(),
+                operationAffichage.virement());
     }
 }

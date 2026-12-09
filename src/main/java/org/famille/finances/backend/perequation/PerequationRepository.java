@@ -124,9 +124,10 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
          * - UNIQUE : debutIntervalle <= date <= finIntervalle
          */
         final List<PerequationEntity> liste = list("""
-                type = ?1 AND date >= ?2 AND date <= ?3
-                """, idNature == ReferentialSeeder.ID_INTERETS_OPERATION ? TypeTransaction.INTERET :
-                TypeTransaction.PEREQUATION, debutIntervalle, finIntervalle);
+                        type = ?1 AND date >= ?2 AND date <= ?3 AND isAutomatique = ?4
+                        """, Sort.ascending("date"),
+                idNature == ReferentialSeeder.ID_INTERETS_OPERATION ? TypeTransaction.INTERET :
+                        TypeTransaction.PEREQUATION, debutIntervalle, finIntervalle, false);
         return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
                 p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
     }
@@ -141,13 +142,12 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
          * - UNIQUE : debutIntervalle <= date <= finIntervalle
          */
         final List<PerequationEntity> liste = automaticOpt.isEmpty() ? list("""
-                type = ?1 AND date >= ?2 AND date <= ?3 AND idCompte = ?4
-                """, TypeTransaction.PEREQUATION, debutIntervalle, finIntervalle, idCompte) :
-                list("""
-                                type = ?1 AND date >= ?2 AND date <= ?3 AND idCompte = ?4 AND isAutomatique = ?5
-                                """, TypeTransaction.PEREQUATION, debutIntervalle, finIntervalle,
-                        idCompte,
-                        automaticOpt.get());
+                        type = ?1 AND date >= ?2 AND date <= ?3 AND idCompte = ?4
+                        """, Sort.ascending("date"), TypeTransaction.PEREQUATION, debutIntervalle,
+                finIntervalle, idCompte) : list("""
+                        type = ?1 AND date >= ?2 AND date <= ?3 AND idCompte = ?4 AND isAutomatique = ?5
+                        """, Sort.ascending("date"), TypeTransaction.PEREQUATION, debutIntervalle,
+                finIntervalle, idCompte, automaticOpt.get());
         return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
                 p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
     }

@@ -33,7 +33,7 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
 
     @Transactional
     public List<Compte> listerComptes() {
-        return listAll(Sort.ascending("id")).stream()
+        return listAll(Sort.ascending("nom")).stream()
                 .map(ce -> new Compte(ce.id, ce.nom, ce.balanceInitial, ce.dateDebut, ce.type,
                         tauxRepository.tauxInterets(ce.id))).toList();
     }

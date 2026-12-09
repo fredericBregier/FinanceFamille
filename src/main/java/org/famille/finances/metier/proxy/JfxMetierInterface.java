@@ -163,10 +163,6 @@ public class JfxMetierInterface {
         return operationRepository.creerOperation(operation);
     }
 
-    public List<Operation> recupereVirement(final UUID uuid) {
-        return operationRepository.recupereVirement(uuid);
-    }
-
     public void mettreAJourOperation(final Operation operation) {
         LOG.debugf("mettreAJourOperation %s", operation);
         operationRepository.updateOperation(operation);
@@ -175,6 +171,10 @@ public class JfxMetierInterface {
     public void supprimerPerequationsOuInterets(final long idCompte, final LocalDate dateDebut) {
         LOG.debugf("supprimerPerequationsOuInterets %d %s", idCompte, dateDebut);
         perequationRepository.effacerPerequationsOuInterets(idCompte, dateDebut);
+    }
+
+    public List<Operation> recupereVirement(final UUID virement) {
+        return operationRepository.recupereVirement(virement);
     }
 
     public OperationAffichage mettteAJourOuInsertionPerequation(

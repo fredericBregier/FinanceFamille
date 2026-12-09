@@ -48,10 +48,14 @@ public class VirementDialog extends Dialog<VirementAffichage> {
     private final UUID existingUUID;
 
     public VirementDialog(final Stage ownerStage, final List<Compte> comptes, final long compteId,
-                          final OperationAffichage operationToEdit, final boolean duplication,
+                          final VirementAffichage operationToEdit, final boolean duplication,
                           final LocalDate jourActuel) {
-        this.existingOperationId = operationToEdit != null ? operationToEdit.id() : null;
-        existingUUID = operationToEdit != null ? operationToEdit.uuid() : null;
+        this.existingOperationId =
+                operationToEdit != null ? operationToEdit.operationAffichage().id() : null;
+        existingUUID =
+                operationToEdit != null ? operationToEdit.operationAffichage().virement() : null;
+        final long cibleId = operationToEdit != null ? operationToEdit.id_compte_cible() : compteId;
+
         if (ownerStage != null) {
             initOwner(ownerStage);
             initModality(Modality.APPLICATION_MODAL);
@@ -110,24 +114,23 @@ public class VirementDialog extends Dialog<VirementAffichage> {
 
         // Pré-remplissage si mode édition
         if (operationToEdit != null) {
-            datePicker.setValue(operationToEdit.debut());
-            datePickerFin.setValue(operationToEdit.fin());
-            labelField.setText(operationToEdit.label());
-            montantField.setText(String.valueOf(operationToEdit.montant()));
-            frequenceComboBox.setValue(operationToEdit.typeFrequence());
-            compteCibleComboBox.setValue(
-                    comptes.stream().filter(a -> a.id() == operationToEdit.id_compte()).findFirst()
-                            .orElse(comptes.getFirst()));
-            accountComboBox.setValue(
-                    comptes.getFirst());
+            datePicker.setValue(operationToEdit.operationAffichage().debut());
+            datePickerFin.setValue(operationToEdit.operationAffichage().fin());
+            labelField.setText(operationToEdit.operationAffichage().label());
+            montantField.setText(String.valueOf(operationToEdit.operationAffichage().montant()));
+            frequenceComboBox.setValue(operationToEdit.operationAffichage().typeFrequence());
+            accountComboBox.setValue(comptes.stream()
+                    .filter(a -> a.id() == operationToEdit.operationAffichage().id_compte())
+                    .findFirst().orElse(comptes.getFirst()));
+            compteCibleComboBox.setValue(comptes.stream().filter(a -> a.id() == cibleId).findFirst()
+                    .orElse(comptes.getFirst()));
         } else {
             datePicker.setValue(jourActuel);
             datePickerFin.setValue(null);
             frequenceComboBox.getSelectionModel().select(TypeFrequence.UNIQUE);
-            compteCibleComboBox.setValue(
-                    comptes.stream().filter(a -> a.id() == compteId).findFirst()
-                            .orElse(comptes.getFirst()));
-            accountComboBox.setValue(comptes.getFirst());
+            accountComboBox.setValue(comptes.stream().filter(a -> a.id() == cibleId).findFirst()
+                    .orElse(comptes.getFirst()));
+            compteCibleComboBox.setValue(comptes.getFirst());
         }
 
         grid.add(new Label("Compte Source :"), 0, 0);
@@ -182,13 +185,14 @@ public class VirementDialog extends Dialog<VirementAffichage> {
                     final long idOp =
                             existingOperationId != null && !duplication ? existingOperationId :
                                     ID_EMPTY;
-                    final UUID uuid = existingOperationId != null && !duplication ? existingUUID :
-                            UUID.randomUUID();
+                    final UUID virement =
+                            existingOperationId != null && !duplication ? existingUUID :
+                                    UUID.randomUUID();
 
                     return new VirementAffichage(
                             new OperationAffichage(idOp, accountId, ID_VIREMENT_OPERATION, label,
-                                    montant, TypeTransaction.DEPENSE, freq, date, freqCount, date, dateFin, uuid),
-                            cible.id());
+                                    montant, TypeTransaction.DEPENSE, freq, date, freqCount, date,
+                                    dateFin, virement), cible.id());
                 } catch (NumberFormatException _) {
                     OutilsJfx.showAlert("Erreur de saisie",
                             "Le montant du Virement doit être un nombre valide.");

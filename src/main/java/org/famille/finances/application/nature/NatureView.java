@@ -38,7 +38,6 @@ import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 public class NatureView {
     // On transforme la liste Java classique en ObservableList (magie réactive JavaFX)
     private final ObservableList<Nature> natureObservableList = FXCollections.observableArrayList();
-    private final List<Nature> natureList = new ArrayList<>();
     private final List<Compte> compteList = new ArrayList<>();
     private final TableView<Nature> tableView = new TableView<>();
     private final VBox vbox = new VBox(SPACING);
@@ -100,8 +99,9 @@ public class NatureView {
 
                     // On récupère l'ID caché et on ouvre la nouvelle vue
                     final long idMasque = selection.id();
-                    new DetailNatureStage(compteList, idMasque, natureObservableList, jfxMetierInterface,
-                            calculParMois, calculDeltaAjustement, virementService).showAndWait();
+                    new DetailNatureStage(compteList, idMasque, natureObservableList,
+                            jfxMetierInterface, calculParMois, calculDeltaAjustement,
+                            virementService).showAndWait();
                 }
             });
             final ContextMenu contextMenu = new ContextMenu();
@@ -141,8 +141,6 @@ public class NatureView {
     private void recupererLesNatures() {
         // On appelle notre fonction de base de données
         natureObservableList.setAll(jfxMetierInterface.listerNatures());
-        natureList.clear();
-        natureList.addAll(jfxMetierInterface.listerAllNatures());
     }
 
     private void handleDeleteNature(final Nature toDelete) {
@@ -152,8 +150,7 @@ public class NatureView {
             alert.initOwner(vbox.getScene().getWindow());
         }
         alert.setTitle("Suppression d'une Nature");
-        alert.setHeaderText(
-                "Confirmer la suppression de la Nature « " + toDelete.libelle() + " »");
+        alert.setHeaderText("Confirmer la suppression de la Nature « " + toDelete.libelle() + " »");
         alert.setContentText(
                 "Attention : cette action supprimera également toutes les opérations liées à " +
                         "cette Nature de manière définitive.");
@@ -166,7 +163,6 @@ public class NatureView {
                 // 2. Retrait direct de la liste observable pour rafraîchir l'affichage
                 // instantanément
                 natureObservableList.remove(toDelete);
-                natureList.remove(toDelete);
             }
         });
     }
@@ -195,13 +191,11 @@ public class NatureView {
             // 2. Met à jour ton ObservableList pour que le TableView s'actualise tout seul
             if (select == null) {
                 natureObservableList.add(nature);
-                natureList.add(nature);
             } else {
                 final int index = natureObservableList.indexOf(select);
                 if (index >= 0) {
                     natureObservableList.set(index, nature);
                 }
-                natureList.remove(select);
             }
         }
     }

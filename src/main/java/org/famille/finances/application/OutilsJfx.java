@@ -34,8 +34,12 @@ public class OutilsJfx {
             "-fx-alignment: CENTER-RIGHT; -fx-text-fill: red;";
     public static final String FX_STYLE_INTERET =
             "-fx-alignment: CENTER-RIGHT; -fx-text-fill: green;";
+    public static final String FX_STYLE_DEPENSE_VIREMENT =
+            "-fx-alignment: CENTER-RIGHT; -fx-text-fill: red; -fx-font-weight: bold;";
     public static final String FX_STYLE_DEFAULT_RECETTE =
             "-fx-alignment: CENTER-RIGHT;  -fx-text-fill: blue;";
+    public static final String FX_STYLE_RECETTE_VIREMENT =
+            "-fx-alignment: CENTER-RIGHT;  -fx-text-fill: blue; -fx-font-weight: bold;";
     public static final String FX_FONT_MOIS = "-fx-font-size: 16px; -fx-font-weight: bold;";
     public static final int PREF_HEIGHT = 115;
     private static final Pattern CHIFFRE_VIRGULE_OU_POINT_2_DECIMALES =

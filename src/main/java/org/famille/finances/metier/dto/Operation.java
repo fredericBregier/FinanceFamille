@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public record Operation(long id, long id_compte, long id_nature, String label, BigDecimal montant,
                         TypeTransaction typeTransaction, TypeFrequence typeFrequence, int frequence,
-                        LocalDate debut, LocalDate fin, UUID uuid) {
+                        LocalDate debut, LocalDate fin, UUID virement) {
     public boolean activeACetteDate(final LocalDate date) {
         if (date.isBefore(debut) || (fin != null && date.isAfter(fin))) {
             return false;
@@ -62,6 +62,6 @@ public record Operation(long id, long id_compte, long id_nature, String label, B
 
     public OperationAffichage transforme(final LocalDate date) {
         return new OperationAffichage(id, id_compte, id_nature, label, montant, typeTransaction,
-                typeFrequence, date, frequence, debut, fin, uuid);
+                typeFrequence, date, frequence, debut, fin, virement);
     }
 }

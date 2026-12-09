@@ -21,7 +21,7 @@ import java.util.UUID;
 public record OperationAffichage(long id, long id_compte, long id_nature, String label,
                                  BigDecimal montant, TypeTransaction typeTransaction,
                                  TypeFrequence typeFrequence, LocalDate date, int frequence,
-                                 LocalDate debut, LocalDate fin, UUID uuid) {
+                                 LocalDate debut, LocalDate fin, UUID virement) {
     /**
      * Pour une Perequation ou Interets
      */
@@ -35,7 +35,7 @@ public record OperationAffichage(long id, long id_compte, long id_nature, String
 
     public Operation transformeOperation() {
         return new Operation(id, id_compte, id_nature, label, montant, typeTransaction,
-                typeFrequence, frequence, debut, fin, uuid);
+                typeFrequence, frequence, debut, fin, virement);
     }
 
     public Perequation transformePerequation() {

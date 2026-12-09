@@ -1,6 +1,7 @@
 package org.famille.finances.backend.operation;
 
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import org.famille.finances.metier.dto.Operation;
@@ -33,14 +34,14 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                             (debut >= ?2 AND debut < ?3 AND typeFrequence = ?4)
                          OR (debut < ?5 AND (fin >= ?6 OR fin is null) AND typeFrequence != ?7)
                         )
-                        """, idNature, debutIntervalle, finIntervalle, TypeFrequence.UNIQUE,
-                finIntervalle,
-                debutIntervalle, TypeFrequence.UNIQUE);
+                        """, Sort.ascending("debut", "typeTransaction"), idNature, debutIntervalle,
+                finIntervalle, TypeFrequence.UNIQUE, finIntervalle, debutIntervalle,
+                TypeFrequence.UNIQUE);
 
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
-                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
-                .toList();
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,
+                        o.virement)).toList();
     }
 
     @Transactional
@@ -58,16 +59,17 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
          *  typeFrequence != ?)
          */
         final List<OperationEntity> liste = list("""
-                idCompte = ?1 AND (
-                    (debut = ?2 AND typeFrequence = ?3) OR
-                    (debut <= ?4 AND (fin >= ?5 OR fin is null) AND typeFrequence != ?6)
-                )
-                """, idCompte, date, TypeFrequence.UNIQUE, date, date, TypeFrequence.UNIQUE);
+                        idCompte = ?1 AND (
+                            (debut = ?2 AND typeFrequence = ?3) OR
+                            (debut <= ?4 AND (fin >= ?5 OR fin is null) AND typeFrequence != ?6)
+                        )
+                        """, Sort.ascending("debut", "typeTransaction"), idCompte, date,
+                TypeFrequence.UNIQUE, date, date, TypeFrequence.UNIQUE);
 
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
-                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
-                .filter(o2 -> o2.activeACetteDate(date)).toList();
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,
+                        o.virement)).filter(o2 -> o2.activeACetteDate(date)).toList();
     }
 
     @Transactional
@@ -77,13 +79,15 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                 .setLabel(operation.label()).setMontant(operation.montant())
                 .setTypeTransaction(operation.typeTransaction())
                 .setTypeFrequence(operation.typeFrequence()).setFrequence(operation.frequence())
-                .setDebut(operation.debut()).setFin(operation.fin()).setUuid(operation.uuid());
+                .setDebut(operation.debut()).setFin(operation.fin())
+                .setVirement(operation.virement());
         persist(operationEntity);
         return new Operation(operationEntity.getId(), operationEntity.getIdCompte(),
                 operationEntity.getIdNature(), operationEntity.getLabel(),
                 operationEntity.getMontant(), operationEntity.getTypeTransaction(),
                 operationEntity.getTypeFrequence(), operationEntity.getFrequence(),
-                operationEntity.getDebut(), operationEntity.getFin(), operationEntity.getUuid());
+                operationEntity.getDebut(), operationEntity.getFin(),
+                operationEntity.getVirement());
     }
 
     @Transactional
@@ -95,17 +99,18 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                         .setTypeTransaction(operation.typeTransaction())
                         .setTypeFrequence(operation.typeFrequence())
                         .setFrequence(operation.frequence()).setDebut(operation.debut())
-                        .setFin(operation.fin()).setUuid(operation.uuid());
+                        .setFin(operation.fin()).setVirement(operation.virement());
         persist(operationEntity);
     }
 
     @Transactional
-    public List<Operation> recupereVirement(final UUID uuid) {
-        final List<OperationEntity> liste = list("uuid", uuid);
+    public List<Operation> recupereVirement(final UUID virement) {
+        final List<OperationEntity> liste =
+                list("virement", Sort.ascending("typeTransaction"), virement);
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
-                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin, o.uuid))
-                .toList();
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,
+                        o.virement)).toList();
     }
 
     @Transactional

@@ -101,7 +101,8 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-vertx-http</artifactId>
-            <scope>dev</scope>
+            <!-- mettre dev pour le dev-ui -->
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

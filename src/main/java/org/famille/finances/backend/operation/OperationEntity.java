@@ -37,7 +37,7 @@ public class OperationEntity {
     int frequence;
     LocalDate debut;
     LocalDate fin;
-    UUID uuid;
+    UUID virement;
 
     public long getId() {
         return id;
@@ -129,12 +129,12 @@ public class OperationEntity {
         return this;
     }
 
-    public UUID getUuid() {
-        return uuid;
+    public UUID getVirement() {
+        return virement;
     }
 
-    public OperationEntity setUuid(final UUID uuid) {
-        this.uuid = uuid;
+    public OperationEntity setVirement(final UUID virement) {
+        this.virement = virement;
         return this;
     }
 }
