@@ -217,10 +217,18 @@ public class JfxMetierInterface {
         return operationRepository.listerOperationsPourNature(idNature, start, end);
     }
 
+    public List<Operation> listerOperationsPourNature(final long idNature) {
+        return operationRepository.listerOperationsPourNature(idNature);
+    }
+
     public List<Perequation> listerPerequationsPourNature(final long idNature,
                                                           final LocalDate start,
                                                           final LocalDate end) {
         return perequationRepository.listerPerequationsPourNature(idNature, start, end);
+    }
+
+    public List<Perequation> listerPerequationsPourNature(final long idNature) {
+        return perequationRepository.listerPerequationsPourNature(idNature);
     }
 
     public void supprimerOperationsRecurrentes(final OperationAffichage operationToDelete) {

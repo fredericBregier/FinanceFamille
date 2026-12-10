@@ -45,6 +45,22 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
     }
 
     @Transactional
+    public List<Operation> listerOperationsPourNature(final long idNature) {
+        /*
+         * operation: idNature == nature
+         * - UNIQUE
+         */
+        final List<OperationEntity> liste = list("""
+                idNature = ?1
+                """, Sort.ascending("debut", "typeTransaction"), idNature);
+
+        return liste.stream()
+                .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,
+                        o.virement)).toList();
+    }
+
+    @Transactional
     public List<Operation> recupererOperationsADate(final long idCompte, final LocalDate date) {
         /*
          * operation: id_compte == idCompte

@@ -95,13 +95,7 @@ public class NatureView {
             final TableRow<Nature> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && (!row.isEmpty())) {
-                    final Nature selection = row.getItem();
-
-                    // On récupère l'ID caché et on ouvre la nouvelle vue
-                    final long idMasque = selection.id();
-                    new DetailNatureStage(compteList, idMasque, natureObservableList,
-                            jfxMetierInterface, calculParMois, calculDeltaAjustement,
-                            virementService).showAndWait();
+                    afficherDetail(row.getItem());
                 }
             });
             final ContextMenu contextMenu = new ContextMenu();
@@ -114,6 +108,22 @@ public class NatureView {
             });
 
             contextMenu.getItems().add(deleteItem);
+
+            final MenuItem detailItem = new MenuItem("Afficher le détail par mois");
+            detailItem.setOnAction(e -> {
+                if (!row.isEmpty()) {
+                    afficherDetail(row.getItem());
+                }
+            });
+            contextMenu.getItems().add(detailItem);
+
+            final MenuItem resumeItem = new MenuItem("Afficher le résumé par Nature");
+            resumeItem.setOnAction(e -> {
+                if (!row.isEmpty()) {
+                    afficherResume(row.getItem());
+                }
+            });
+            contextMenu.getItems().add(resumeItem);
 
             row.contextMenuProperty()
                     .bind(Bindings.when(row.emptyProperty()).then((ContextMenu) null)
@@ -128,7 +138,14 @@ public class NatureView {
                 handleDeleteNature(selected);
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 tableView.getSelectionModel().clearSelection();
+            } else if (selected != null && event.getCode() == KeyCode.ENTER) {
+                if (event.isAltDown()) {
+                    afficherResume(selected);
+                } else if (!event.isControlDown() && !event.isShiftDown()) {
+                    afficherDetail(selected);
+                }
             }
+            event.consume();
         });
     }
 
@@ -141,6 +158,13 @@ public class NatureView {
     private void recupererLesNatures() {
         // On appelle notre fonction de base de données
         natureObservableList.setAll(jfxMetierInterface.listerNatures());
+    }
+
+    private void afficherDetail(final Nature selection) {
+        // On récupère l'ID caché et on ouvre la nouvelle vue
+        final long idMasque = selection.id();
+        new DetailNatureStage(compteList, idMasque, natureObservableList, jfxMetierInterface,
+                calculParMois, calculDeltaAjustement, virementService).showAndWait();
     }
 
     private void handleDeleteNature(final Nature toDelete) {
@@ -165,6 +189,13 @@ public class NatureView {
                 natureObservableList.remove(toDelete);
             }
         });
+    }
+
+    private void afficherResume(final Nature selection) {
+        // On récupère l'ID caché et on ouvre la nouvelle vue
+        final long idMasque = selection.id();
+        new ResumeNatureStage(compteList, idMasque, natureObservableList, jfxMetierInterface,
+                calculParMois, calculDeltaAjustement, virementService).showAndWait();
     }
 
     public void refresh() {

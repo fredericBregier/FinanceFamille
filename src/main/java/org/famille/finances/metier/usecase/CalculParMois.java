@@ -281,4 +281,20 @@ public class CalculParMois {
                 .map(op -> op.transforme(LocalDate.now(Clock.systemDefaultZone()))).toList();
     }
 
+    public List<OperationAffichage> genererListeOperationsPourNature(final long idNature) {
+        if (idNature <= ReferentialSeeder.ID_INTERETS_OPERATION) {
+            // Dans Perequation
+            final List<Perequation> liste =
+                    jfxMetierInterface.listerPerequationsPourNature(idNature);
+            LOG.debugf("Liste Perequations: %s", liste);
+            if (idNature == ReferentialSeeder.ID_INTERETS_OPERATION) {
+                return liste.stream().map(Perequation::transformeInteret).toList();
+            }
+            return liste.stream().map(Perequation::transformePerequation).toList();
+        }
+
+        return jfxMetierInterface.listerOperationsPourNature(idNature).stream()
+                .map(op -> op.transforme(LocalDate.now(Clock.systemDefaultZone()))).toList();
+    }
+
 }

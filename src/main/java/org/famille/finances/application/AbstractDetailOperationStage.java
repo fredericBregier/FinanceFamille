@@ -305,6 +305,13 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 } else {
                     handleEditOrAddOperation(selectedRow, true);
                 }
+            } else if (selectedRow != null && event.getCode() == KeyCode.ENTER &&
+                    !event.isAltDown() && !event.isControlDown() && !event.isShiftDown()) {
+                if (selectedRow.virement() != null) {
+                    handleEditOrAddVirement(selectedRow, false);
+                } else {
+                    handleEditOrAddOperation(selectedRow, false);
+                }
             }
 
             event.consume();

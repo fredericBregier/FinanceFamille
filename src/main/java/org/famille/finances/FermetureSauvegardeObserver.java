@@ -23,9 +23,10 @@ public class FermetureSauvegardeObserver {
                         "auto-backups");
 
         try {
-            serviceSauvegardeH2.sauvegarderAutoZipAvecRotation(dossierAuto);
+            final Path sauvegarde = serviceSauvegardeH2.sauvegarderAutoZipAvecRotation(dossierAuto);
+            Log.infof("Sauvegarde effectuée dans %s", sauvegarde);
         } catch (final Exception ex) {
-            Log.errorf(ex, "Erreur durant la sauvegarde");
+            Log.errorf(ex, "Erreur durant la sauvegarde dans %s", dossierAuto);
         }
     }
 }

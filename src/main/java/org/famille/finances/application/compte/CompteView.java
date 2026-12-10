@@ -175,24 +175,26 @@ public class CompteView {
                 if (event.getClickCount() == 2 && (!row.isEmpty())) {
                     final Compte selection = row.getItem();
 
-                    // On récupère l'ID caché et on ouvre la nouvelle vue
-                    final long idMasque = selection.id();
-                    new DetailCompteStage(idMasque, comptesObservables, natureObservables,
-                            jfxMetierInterface, calculParMois, calculDeltaAjustement,
-                            virementService).showAndWait();
-                    refresh();
+                    afficherDetail(selection);
                 }
             });
             final ContextMenu contextMenu = new ContextMenu();
-            final MenuItem deleteItem = new MenuItem("Supprimer le compte");
 
+            final MenuItem deleteItem = new MenuItem("Supprimer le compte");
             deleteItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
                     handleDeleteAccount(row.getItem());
                 }
             });
-
             contextMenu.getItems().add(deleteItem);
+
+            final MenuItem detailItem = new MenuItem("Afficher le détail par mois");
+            detailItem.setOnAction(e -> {
+                if (!row.isEmpty()) {
+                    afficherDetail(row.getItem());
+                }
+            });
+            contextMenu.getItems().add(detailItem);
 
             row.contextMenuProperty()
                     .bind(Bindings.when(row.emptyProperty()).then((ContextMenu) null)
@@ -207,7 +209,11 @@ public class CompteView {
                 handleDeleteAccount(selectedAccount);
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 tableView.getSelectionModel().clearSelection();
+            } else if (selectedAccount != null && event.getCode() == KeyCode.ENTER &&
+                    !event.isAltDown() && !event.isControlDown() && !event.isShiftDown()) {
+                afficherDetail(selectedAccount);
             }
+            event.consume();
         });
     }
 
@@ -221,10 +227,12 @@ public class CompteView {
         natureObservables.setAll(jfxMetierInterface.listerNatures());
     }
 
-    public void refresh() {
-        recupererLesComptes();
-        recupererLesNatures();
-        tableView.refresh();
+    private void afficherDetail(final Compte selection) {
+        // On récupère l'ID caché et on ouvre la nouvelle vue
+        final long idMasque = selection.id();
+        new DetailCompteStage(idMasque, comptesObservables, natureObservables, jfxMetierInterface,
+                calculParMois, calculDeltaAjustement, virementService).showAndWait();
+        refresh();
     }
 
     private void handleDeleteAccount(final Compte accountToDelete) {
@@ -249,6 +257,12 @@ public class CompteView {
                 comptesObservables.remove(accountToDelete);
             }
         });
+    }
+
+    public void refresh() {
+        recupererLesComptes();
+        recupererLesNatures();
+        tableView.refresh();
     }
 
     // --- Exemple de Fenêtre Modale (Pop-up pour creer un compte) ---

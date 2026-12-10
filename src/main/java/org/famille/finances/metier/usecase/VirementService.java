@@ -47,11 +47,9 @@ public class VirementService {
         final Operation source = creation.transformeOperation();
         final Operation destination =
                 new Operation(ID_EMPTY, idCompteCible, source.id_nature(), source.label(),
-                        source.montant().negate(),
-                        source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
-                                TypeTransaction.RECETTE : TypeTransaction.DEPENSE,
-                        source.typeFrequence(), source.frequence(), source.debut(), source.fin(),
-                        source.virement());
+                        source.montant(), source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
+                        TypeTransaction.RECETTE : TypeTransaction.DEPENSE, source.typeFrequence(),
+                        source.frequence(), source.debut(), source.fin(), source.virement());
         final Operation sourceFinale = jfxMetierInterface.creerOperation(source);
         final Operation destinationFinale = jfxMetierInterface.creerOperation(destination);
         jfxMetierInterface.supprimerPerequationsOuInterets(sourceFinale.id_compte(),
@@ -81,11 +79,9 @@ public class VirementService {
         final Operation source = modifie.transformeOperation();
         final Operation destination =
                 new Operation(idAncien, idCompteCible, source.id_nature(), source.label(),
-                        source.montant().negate(),
-                        source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
-                                TypeTransaction.RECETTE : TypeTransaction.DEPENSE,
-                        source.typeFrequence(), source.frequence(), source.debut(), source.fin(),
-                        source.virement());
+                        source.montant(), source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
+                        TypeTransaction.RECETTE : TypeTransaction.DEPENSE, source.typeFrequence(),
+                        source.frequence(), source.debut(), source.fin(), source.virement());
         jfxMetierInterface.mettreAJourOperation(source);
         jfxMetierInterface.mettreAJourOperation(destination);
         jfxMetierInterface.supprimerPerequationsOuInterets(source.id_compte(),

@@ -133,6 +133,21 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
     }
 
     @Transactional
+    public List<Perequation> listerPerequationsPourNature(final long idNature) {
+        /*
+         * operation: idNature == nature
+         * - UNIQUE
+         */
+        final List<PerequationEntity> liste = list("""
+                        type = ?1 AND isAutomatique = ?2
+                        """, Sort.ascending("date"),
+                idNature == ReferentialSeeder.ID_INTERETS_OPERATION ? TypeTransaction.INTERET :
+                        TypeTransaction.PEREQUATION, false);
+        return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
+                p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
+    }
+
+    @Transactional
     public List<Perequation> listerPerequationsPourCompte(final long idCompte,
                                                           final LocalDate debutIntervalle,
                                                           final LocalDate finIntervalle,

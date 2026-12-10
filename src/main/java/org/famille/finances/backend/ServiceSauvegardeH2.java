@@ -70,23 +70,6 @@ public class ServiceSauvegardeH2 {
         return fichierCree;
     }
 
-    private void purgerSauvegardesAuto(final Path dossier) throws IOException {
-        final List<Path> fichiers;
-        try (final var stream = Files.list(dossier)) {
-            fichiers = stream.filter(Files::isRegularFile).filter(p -> {
-                        final String nom = p.getFileName().toString();
-                        return nom.startsWith(ServiceSauvegardeH2.PREFIXE_SAUVEGARDE_AUTO) &&
-                                nom.endsWith(ServiceSauvegardeH2.EXTENSION_BASE_ZIP);
-                    })
-                    // yyyy-MM-dd_HH-mm-ss se trie chronologiquement par ordre alphabétique
-                    .sorted(Comparator.comparing(Path::getFileName).reversed()).toList();
-        }
-
-        for (int i = ServiceSauvegardeH2.MAX_SAUVEGARDES_AUTO; i < fichiers.size(); i++) {
-            Files.deleteIfExists(fichiers.get(i));
-        }
-    }
-
     public Path exporterBackupZip(final Path fichierZipCible) throws SQLException, IOException {
         Objects.requireNonNull(fichierZipCible, "fichierZipCible ne doit pas être null");
 
@@ -105,6 +88,23 @@ public class ServiceSauvegardeH2 {
         }
 
         return normalise;
+    }
+
+    private void purgerSauvegardesAuto(final Path dossier) throws IOException {
+        final List<Path> fichiers;
+        try (final var stream = Files.list(dossier)) {
+            fichiers = stream.filter(Files::isRegularFile).filter(p -> {
+                        final String nom = p.getFileName().toString();
+                        return nom.startsWith(ServiceSauvegardeH2.PREFIXE_SAUVEGARDE_AUTO) &&
+                                nom.endsWith(ServiceSauvegardeH2.EXTENSION_BASE_ZIP);
+                    })
+                    // yyyy-MM-dd_HH-mm-ss se trie chronologiquement par ordre alphabétique
+                    .sorted(Comparator.comparing(Path::getFileName).reversed()).toList();
+        }
+
+        for (int i = ServiceSauvegardeH2.MAX_SAUVEGARDES_AUTO; i < fichiers.size(); i++) {
+            Files.deleteIfExists(fichiers.get(i));
+        }
     }
 
     public Path exporterScriptSql(final Path fichierSqlCible) throws SQLException, IOException {
