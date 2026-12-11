@@ -123,6 +123,15 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         navBar.getChildren().addAll(new Label("Nature:"), natureCombo);
     }
 
+    @Override
+    protected void chargerOperations() {
+        // 💡 Via repository :
+        final List<OperationAffichage> operationAffichages =
+                calculParMois.genererListeOperationsPourNature(idNature);
+        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
+        operationsList.setAll(operationAffichages);
+    }
+
     protected void setupOperationsView() {
         final TableColumn<OperationAffichage, LocalDate> colDateDebut =
                 new TableColumn<>("Date Debut");
@@ -190,15 +199,6 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         gererLesInteractions();
         // On associe le SortedList (et non plus la liste brute) au TableView
         operationsView.setItems(operationsTriees);
-    }
-
-    @Override
-    protected void chargerOperations() {
-        // 💡 Via repository :
-        final List<OperationAffichage> operationAffichages =
-                calculParMois.genererListeOperationsPourNature(idNature);
-        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
-        operationsList.setAll(operationAffichages);
     }
 
     @Override

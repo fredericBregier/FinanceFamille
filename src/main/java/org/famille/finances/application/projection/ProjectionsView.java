@@ -44,6 +44,7 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -62,8 +63,6 @@ public class ProjectionsView {
 
     public static final int MINIMUM_ANNEE = 2020;
     public static final int MAXIMUM_ANNEE = 2100;
-    public static final int MAX_MONTH = 12;
-    public static final int MIN_MONTH = 1;
     public static final double PAS_GRADUATION = 50.0;
     public static final String BACKGROUND_COLOR = "-fx-background-color: ";
     public static final String BACKGROUND_INSETS = ", white; -fx-background-insets: 0, 2;";
@@ -303,12 +302,12 @@ public class ProjectionsView {
     private YearMonth[] calculerBornesMois() {
         final YearMonth moisCourant = YearMonth.now(clock);
         return switch (comboPeriode.getValue()) {
-            case FIN_ANNEE_COURANTE ->
-                    new YearMonth[]{moisCourant, YearMonth.of(moisCourant.getYear(), MAX_MONTH)};
+            case FIN_ANNEE_COURANTE -> new YearMonth[]{moisCourant,
+                    YearMonth.of(moisCourant.getYear(), Month.DECEMBER)};
             case ANNEE_FUTURE -> {
                 final int annee = spinnerAnnee.getValue();
-                yield new YearMonth[]{YearMonth.of(annee, MIN_MONTH),
-                        YearMonth.of(annee, MAX_MONTH)};
+                yield new YearMonth[]{YearMonth.of(annee, Month.JANUARY),
+                        YearMonth.of(annee, Month.DECEMBER)};
             }
             case PLURIANNUEL -> {
                 final int nbAnnees = spinnerNbAnnees.getValue();

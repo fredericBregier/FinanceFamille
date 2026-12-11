@@ -23,6 +23,7 @@ import javafx.stage.Window;
 import org.famille.finances.application.compte.CompteView;
 import org.famille.finances.application.nature.NatureView;
 import org.famille.finances.application.projection.ProjectionsView;
+import org.famille.finances.application.projection.RepartitionDepensesView;
 import org.famille.finances.backend.ServiceSauvegardeH2;
 
 import java.io.File;
@@ -52,14 +53,17 @@ public class MainApp {
     private final NatureView natureView;
     private final ProjectionsView projectionsView;
     private final ServiceSauvegardeH2 serviceSauvegardeH2;
+    private final RepartitionDepensesView repartitionDepensesView;
 
     public MainApp(final CompteView compteView, final NatureView natureView,
                    final ProjectionsView projectionsView,
-                   final ServiceSauvegardeH2 serviceSauvegardeH2) {
+                   final ServiceSauvegardeH2 serviceSauvegardeH2,
+                   final RepartitionDepensesView repartitionDepensesView) {
         this.compteView = compteView;
         this.projectionsView = projectionsView;
         this.natureView = natureView;
         this.serviceSauvegardeH2 = serviceSauvegardeH2;
+        this.repartitionDepensesView = repartitionDepensesView;
     }
 
     void onPostStartup(@Observes final FxPostStartupEvent event) {
@@ -86,10 +90,12 @@ public class MainApp {
         final ToggleButton btnNavComptes = new ToggleButton("📁 Comptes & Opérations");
         final ToggleButton btnNavNatures = new ToggleButton("📁 Natures & Opérations");
         final ToggleButton btnNavProjection = new ToggleButton("📈 Projections");
+        final ToggleButton btnNavRepartition = new ToggleButton("🥧 Répartition dépenses");
 
         btnNavComptes.setToggleGroup(navGroup);
         btnNavNatures.setToggleGroup(navGroup);
         btnNavProjection.setToggleGroup(navGroup);
+        btnNavRepartition.setToggleGroup(navGroup);
 
         btnNavComptes.setSelected(true); // Vue par défaut au démarrage
 
@@ -103,21 +109,23 @@ public class MainApp {
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
         btnNavProjection.setMaxWidth(Double.MAX_VALUE);
+        btnNavRepartition.setMaxWidth(Double.MAX_VALUE);
 
         btnNouveauCompte.disableProperty().bind(btnNavComptes.selectedProperty().not());
         btnNouveauNature.disableProperty().bind(btnNavNatures.selectedProperty().not());
 
         sidebar.getChildren()
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
-                        new Separator(), new Label("Actions"), btnNouveauCompte, btnNouveauNature,
-                        new Separator(), btnZipComptes, btnSauvegarderComptes, btnRestaurerComptes,
-                        new Separator(), btnQuitter);
+                        btnNavRepartition, new Separator(), new Label("Actions"), btnNouveauCompte,
+                        btnNouveauNature, new Separator(), btnZipComptes, btnSauvegarderComptes,
+                        btnRestaurerComptes, new Separator(), btnQuitter);
         root.setLeft(sidebar);
 
         // --- 3. Instanciation des différentes vues ---
         final VBox comptesVBox = compteView.afficherComptesView();
         final VBox naturesVBox = natureView.afficherNaturesView();
         final VBox projectionsVBox = projectionsView.creerProjectionsView();
+        final BorderPane repartitionPane = repartitionDepensesView.creerRepartitionView();
 
         // Vue par défaut au démarrage de l'application
         root.setCenter(comptesVBox);
@@ -138,6 +146,9 @@ public class MainApp {
             } else if (newToggle == btnNavProjection) {
                 projectionsView.refresh();
                 root.setCenter(projectionsVBox); // Ton écran de graphisme
+            } else if (newToggle == btnNavRepartition) {
+                repartitionDepensesView.rafraichirGraphique();
+                root.setCenter(repartitionPane);
             }
         });
 
