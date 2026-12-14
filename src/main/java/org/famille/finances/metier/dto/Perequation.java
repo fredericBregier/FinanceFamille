@@ -3,8 +3,8 @@ package org.famille.finances.metier.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import static org.famille.finances.backend.ReferentialSeeder.ID_INTERETS_OPERATION;
-import static org.famille.finances.backend.ReferentialSeeder.ID_PEREQUATION_OPERATION;
+import static org.famille.finances.configuration.ConfigurationFinancesService.ID_INTERETS_OPERATION;
+import static org.famille.finances.configuration.ConfigurationFinancesService.ID_PEREQUATION_OPERATION;
 
 /**
  * @param id           id technique

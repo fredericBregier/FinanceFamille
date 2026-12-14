@@ -4,7 +4,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import org.famille.finances.backend.ReferentialSeeder;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Perequation;
 import org.famille.finances.metier.dto.TypeTransaction;
 
@@ -126,7 +126,8 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
         final List<PerequationEntity> liste = list("""
                         type = ?1 AND date >= ?2 AND date <= ?3 AND isAutomatique = ?4
                         """, Sort.ascending("date"),
-                idNature == ReferentialSeeder.ID_INTERETS_OPERATION ? TypeTransaction.INTERET :
+                idNature == ConfigurationFinancesService.ID_INTERETS_OPERATION ?
+                        TypeTransaction.INTERET :
                         TypeTransaction.PEREQUATION, debutIntervalle, finIntervalle, false);
         return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
                 p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
@@ -141,7 +142,8 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
         final List<PerequationEntity> liste = list("""
                         type = ?1 AND isAutomatique = ?2
                         """, Sort.ascending("date"),
-                idNature == ReferentialSeeder.ID_INTERETS_OPERATION ? TypeTransaction.INTERET :
+                idNature == ConfigurationFinancesService.ID_INTERETS_OPERATION ?
+                        TypeTransaction.INTERET :
                         TypeTransaction.PEREQUATION, false);
         return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
                 p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();

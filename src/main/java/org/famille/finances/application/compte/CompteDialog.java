@@ -15,7 +15,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import org.famille.finances.application.OutilsJfx;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.TauxInteret;
 import org.famille.finances.metier.dto.TypeCompte;
@@ -27,10 +27,10 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.TreeMap;
 
-import static org.famille.finances.application.OutilsJfx.DATE_FORMAT;
-import static org.famille.finances.application.OutilsJfx.GRID_GAP;
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.DATE_FORMAT;
+import static org.famille.finances.application.transverse.OutilsJfx.GRID_GAP;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 public class CompteDialog extends Dialog<Compte> {
 

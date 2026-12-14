@@ -1,4 +1,4 @@
-package org.famille.finances.application;
+package org.famille.finances.application.transverse;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextFormatter;
@@ -44,7 +44,7 @@ public class OutilsJfx {
     public static final int PREF_HEIGHT = 115;
     private static final Pattern CHIFFRE_VIRGULE_OU_POINT_2_DECIMALES =
             Pattern.compile("^\\d*([.,]?\\d{0,2})?$");
-    static DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.FRENCH);
+    static DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.FRANCE);
     static DecimalFormat decimalFormat = new DecimalFormat("#,##0.00 €", symbols);
 
     static {

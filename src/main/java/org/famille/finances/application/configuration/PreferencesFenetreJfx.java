@@ -1,4 +1,4 @@
-package org.famille.finances.application;
+package org.famille.finances.application.configuration;
 
 import javafx.stage.Screen;
 import javafx.stage.Stage;

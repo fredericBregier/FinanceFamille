@@ -13,6 +13,9 @@ import java.util.UUID;
 
 @ApplicationScoped
 public class OperationRepository implements PanacheRepository<OperationEntity> {
+    private static final String DEBUT_FIELD = "debut";
+    private static final String TYPE_TRANSACTION_FIELD = "typeTransaction";
+
     @Transactional
     public List<Operation> listerOperationsPourNature(final long idNature,
                                                       final LocalDate debutIntervalle,
@@ -34,7 +37,8 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                             (debut >= ?2 AND debut < ?3 AND typeFrequence = ?4)
                          OR (debut < ?5 AND (fin >= ?6 OR fin is null) AND typeFrequence != ?7)
                         )
-                        """, Sort.ascending("debut", "typeTransaction"), idNature, debutIntervalle,
+                        """, Sort.ascending(DEBUT_FIELD, TYPE_TRANSACTION_FIELD), idNature,
+                debutIntervalle,
                 finIntervalle, TypeFrequence.UNIQUE, finIntervalle, debutIntervalle,
                 TypeFrequence.UNIQUE);
 
@@ -52,7 +56,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
          */
         final List<OperationEntity> liste = list("""
                 idNature = ?1
-                """, Sort.ascending("debut", "typeTransaction"), idNature);
+                """, Sort.ascending(DEBUT_FIELD, TYPE_TRANSACTION_FIELD), idNature);
 
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
@@ -79,7 +83,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                             (debut = ?2 AND typeFrequence = ?3) OR
                             (debut <= ?4 AND (fin >= ?5 OR fin is null) AND typeFrequence != ?6)
                         )
-                        """, Sort.ascending("debut", "typeTransaction"), idCompte, date,
+                        """, Sort.ascending(DEBUT_FIELD, TYPE_TRANSACTION_FIELD), idCompte, date,
                 TypeFrequence.UNIQUE, date, date, TypeFrequence.UNIQUE);
 
         return liste.stream()
@@ -122,7 +126,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
     @Transactional
     public List<Operation> recupereVirement(final UUID virement) {
         final List<OperationEntity> liste =
-                list("virement", Sort.ascending("typeTransaction"), virement);
+                list("virement", Sort.ascending(TYPE_TRANSACTION_FIELD), virement);
         return liste.stream()
                 .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
                         o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,

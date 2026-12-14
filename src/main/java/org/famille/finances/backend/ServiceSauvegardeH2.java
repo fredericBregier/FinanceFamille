@@ -6,6 +6,7 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.persistence.Cache;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,39 +25,41 @@ import java.util.Objects;
 @ApplicationScoped
 public class ServiceSauvegardeH2 {
 
-    public static final String FINANCES_FAMILLE_ROOT = ".finances-famille";
-    public static final String SAUVEGARDE_FINANCES = "sauvegarde-finances";
     public static final String EXTENSION_BASE_SQL = ".sql";
     public static final String EXTENSION_SQL = "*" + EXTENSION_BASE_SQL;
-    public static final String FICHIER_SQL_DEFAUT = SAUVEGARDE_FINANCES + EXTENSION_BASE_SQL;
+    public static final String FICHIER_SQL_DEFAUT =
+            ConfigurationFinancesService.SAUVEGARDE_FINANCES + EXTENSION_BASE_SQL;
     public static final String MESSAGE_FICHIER_SQL = "Fichiers SQL (*.sql)";
     public static final String ARCHIVES_ZIP_ZIP = "Archives ZIP (*.zip)";
     public static final String EXTENSION_BASE_ZIP = ".zip";
     public static final String EXTENSION_ZIP = "*" + EXTENSION_BASE_ZIP;
-    public static final String SAUVEGARDE_FINANCES_ZIP = SAUVEGARDE_FINANCES + EXTENSION_BASE_ZIP;
-    public static final int MAX_SAUVEGARDES_AUTO = 10;
-    public static final String PREFIXE_SAUVEGARDE_AUTO = SAUVEGARDE_FINANCES + "-auto-";
+    public static final String SAUVEGARDE_FINANCES_ZIP =
+            ConfigurationFinancesService.SAUVEGARDE_FINANCES + EXTENSION_BASE_ZIP;
+    public static final String PREFIXE_SAUVEGARDE_AUTO =
+            ConfigurationFinancesService.SAUVEGARDE_FINANCES + "-auto-";
     private static final DateTimeFormatter FORMAT_HORODATAGE =
             DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
     private final AgroalDataSource dataSource;
     private final EntityManager em;
     private final EntityManagerFactory emf;
+    private final ConfigurationFinancesService configurationFinancesService;
 
     public ServiceSauvegardeH2(final AgroalDataSource dataSource, final EntityManager em,
-                               final EntityManagerFactory emf) {
+                               final EntityManagerFactory emf,
+                               final ConfigurationFinancesService configurationFinancesService) {
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource ne doit pas être null");
         this.em = em;
         this.emf = emf;
+        this.configurationFinancesService = configurationFinancesService;
     }
 
     /**
-     * Exécute une sauvegarde ZIP automatique dans {@code dossierSauvegardes}
-     * puis conserve uniquement les {@link #MAX_SAUVEGARDES_AUTO} plus récentes.
+     * Exécute une sauvegarde ZIP automatique dans dossierSauvegardes
+     * puis conserve uniquement les {@link ConfigurationFinancesService#MAX_SAUVEGARDES_AUTO}
+     * plus récentes.
      */
-    public Path sauvegarderAutoZipAvecRotation(final Path dossierSauvegardes) throws SQLException,
-            IOException {
-        Objects.requireNonNull(dossierSauvegardes, "dossierSauvegardes ne doit pas être null");
-
+    public Path sauvegarderAutoZipAvecRotation() throws SQLException, IOException {
+        final Path dossierSauvegardes = configurationFinancesService.dossierSauvegardes();
         final Path dossierNormalise = dossierSauvegardes.toAbsolutePath().normalize();
         Files.createDirectories(dossierNormalise);
 
@@ -102,7 +105,7 @@ public class ServiceSauvegardeH2 {
                     .sorted(Comparator.comparing(Path::getFileName).reversed()).toList();
         }
 
-        for (int i = ServiceSauvegardeH2.MAX_SAUVEGARDES_AUTO; i < fichiers.size(); i++) {
+        for (int i = configurationFinancesService.getMaxBackups(); i < fichiers.size(); i++) {
             Files.deleteIfExists(fichiers.get(i));
         }
     }
@@ -152,25 +155,27 @@ public class ServiceSauvegardeH2 {
     }
 
     public Path construireCheminSql(final File fichierChoisi, final Path dossierRepli) {
-        final Path normalise = fichierChoisi.toPath().toAbsolutePath().normalize();
-        final Path parent = normalise.getParent() != null ? normalise.getParent() : dossierRepli;
-        final String nom = normalise.getFileName().toString();
-        final int idxPoint = nom.lastIndexOf('.');
-        final String baseSansExtension = idxPoint > 0 ? nom.substring(0, idxPoint) : nom;
-        final String nomPropre =
-                baseSansExtension.isBlank() ? SAUVEGARDE_FINANCES : baseSansExtension.trim();
-        return parent.resolve(nomPropre + ".sql");
+        return construireCheminAvecExtension(fichierChoisi, dossierRepli, EXTENSION_BASE_SQL);
     }
 
+    private Path construireCheminAvecExtension(final File fichierChoisi, final Path dossierRepli,
+                                               final String extension) {
+        Objects.requireNonNull(fichierChoisi, "fichierChoisi ne doit pas être null");
+        final Path normalise = fichierChoisi.toPath().toAbsolutePath().normalize();
+        final Path baseRepli = dossierRepli != null ? dossierRepli.toAbsolutePath().normalize() :
+                configurationFinancesService.dossierSauvegardes();
+        final Path parent = normalise.getParent() != null ? normalise.getParent() : baseRepli;
+
+        String nom = normalise.getFileName().toString().trim();
+        if (nom.toLowerCase().endsWith(extension.toLowerCase())) {
+            nom = nom.substring(0, nom.length() - extension.length()).trim();
+        }
+        final String nomPropre =
+                nom.isBlank() ? ConfigurationFinancesService.SAUVEGARDE_FINANCES : nom;
+        return parent.resolve(nomPropre + extension).normalize();
+    }
 
     public Path construireCheminZip(final File fichierChoisi, final Path dossierRepli) {
-        final Path normalise = fichierChoisi.toPath().toAbsolutePath().normalize();
-        final Path parent = normalise.getParent() != null ? normalise.getParent() : dossierRepli;
-        final String nom = normalise.getFileName().toString();
-        final int idxPoint = nom.lastIndexOf('.');
-        final String baseSansExtension = idxPoint > 0 ? nom.substring(0, idxPoint) : nom;
-        final String nomPropre =
-                baseSansExtension.isBlank() ? SAUVEGARDE_FINANCES : baseSansExtension.trim();
-        return parent.resolve(nomPropre + ".zip");
+        return construireCheminAvecExtension(fichierChoisi, dossierRepli, EXTENSION_BASE_ZIP);
     }
 }

@@ -18,7 +18,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import org.famille.finances.application.OutilsJfx;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.TauxInteret;
 import org.famille.finances.metier.outils.GestionEuros;
 
@@ -28,12 +28,12 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.TreeMap;
 
-import static org.famille.finances.application.OutilsJfx.DATE_FORMAT;
-import static org.famille.finances.application.OutilsJfx.GRID_GAP;
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.DATE_FORMAT;
+import static org.famille.finances.application.transverse.OutilsJfx.GRID_GAP;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 public class HistoriqueTauxDialog extends Dialog<HistoriqueTauxDialog.ResultatTaux> {
 

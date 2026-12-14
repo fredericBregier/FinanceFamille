@@ -1,7 +1,7 @@
 package org.famille.finances.metier.usecase;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import org.famille.finances.backend.ReferentialSeeder;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Operation;
 import org.famille.finances.metier.dto.OperationAffichage;
@@ -19,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
 
 @ApplicationScoped
 public class CalculParMois {
@@ -252,7 +252,8 @@ public class CalculParMois {
         final LocalDate jourSolde = perequationAvant.date();
         final OperationAffichage soldeDebutMois =
                 new OperationAffichage(PEREQUATION_SOLDE_AVANT_DATE, idCompte,
-                        ReferentialSeeder.ID_SOLDE_OPERATION, SOLDE_DE_DEBUT_DE_MOIS, balanceCompte,
+                        ConfigurationFinancesService.ID_SOLDE_OPERATION, SOLDE_DE_DEBUT_DE_MOIS,
+                        balanceCompte,
                         TypeTransaction.PEREQUATION, jourSolde, true);
         operationsMois.add(soldeDebutMois);
         final LocalDate curseur = perequationAvant.date();
@@ -266,12 +267,12 @@ public class CalculParMois {
     public List<OperationAffichage> genererListeOperationsPourNature(final long idNature,
                                                                      final LocalDate start,
                                                                      final LocalDate end) {
-        if (idNature <= ReferentialSeeder.ID_INTERETS_OPERATION) {
+        if (idNature <= ConfigurationFinancesService.ID_INTERETS_OPERATION) {
             // Dans Perequation
             final List<Perequation> liste =
                     jfxMetierInterface.listerPerequationsPourNature(idNature, start, end);
             LOG.debugf("Liste Perequations: %s", liste);
-            if (idNature == ReferentialSeeder.ID_INTERETS_OPERATION) {
+            if (idNature == ConfigurationFinancesService.ID_INTERETS_OPERATION) {
                 return liste.stream().map(Perequation::transformeInteret).toList();
             }
             return liste.stream().map(Perequation::transformePerequation).toList();
@@ -282,12 +283,12 @@ public class CalculParMois {
     }
 
     public List<OperationAffichage> genererListeOperationsPourNature(final long idNature) {
-        if (idNature <= ReferentialSeeder.ID_INTERETS_OPERATION) {
+        if (idNature <= ConfigurationFinancesService.ID_INTERETS_OPERATION) {
             // Dans Perequation
             final List<Perequation> liste =
                     jfxMetierInterface.listerPerequationsPourNature(idNature);
             LOG.debugf("Liste Perequations: %s", liste);
-            if (idNature == ReferentialSeeder.ID_INTERETS_OPERATION) {
+            if (idNature == ConfigurationFinancesService.ID_INTERETS_OPERATION) {
                 return liste.stream().map(Perequation::transformeInteret).toList();
             }
             return liste.stream().map(Perequation::transformePerequation).toList();

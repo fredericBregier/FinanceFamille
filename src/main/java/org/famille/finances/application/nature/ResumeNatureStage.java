@@ -13,10 +13,10 @@ import javafx.scene.control.TableView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
-import org.famille.finances.application.AbstractDetailOperationStage;
 import org.famille.finances.application.operation.OperationDialog;
 import org.famille.finances.application.operation.VirementDialog;
 import org.famille.finances.application.perequation.PerequationDialog;
+import org.famille.finances.application.transverse.AbstractDetailOperationStage;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.dto.OperationAffichage;
@@ -39,12 +39,12 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.SPACING;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
-import static org.famille.finances.application.OutilsJfx.WINDOWS_HEIGHT;
-import static org.famille.finances.application.OutilsJfx.WINDOWS_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.SPACING;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.WINDOWS_HEIGHT;
+import static org.famille.finances.application.transverse.OutilsJfx.WINDOWS_WIDTH;
 
 public class ResumeNatureStage extends AbstractDetailOperationStage {
     private final Map<Long, Compte> mapCompte = new HashMap<>();
@@ -132,6 +132,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         operationsList.setAll(operationAffichages);
     }
 
+    @Override
     protected void setupOperationsView() {
         final TableColumn<OperationAffichage, LocalDate> colDateDebut =
                 new TableColumn<>("Date Debut");
@@ -212,10 +213,10 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
-                                                  final boolean duplicate) {
-        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().id_compte(),
-                operationToEdit, duplicate, dateParDefautPourMoisCourant());
+    protected List<Button> ajoutEtOrdreBarreBas(final Button btnDuplicate,
+                                                final Button btnDuplicateVirement,
+                                                final Button btnClose) {
+        return List.of(btnDuplicate, btnDuplicateVirement, btnClose);
     }
 
     @Override
@@ -226,16 +227,16 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected PerequationDialog createPerequationDialog(final Perequation perequation) {
-        return new PerequationDialog(this, perequation.id_compte(), perequation, comptes,
-                dateParDefautPourMoisCourant());
+    protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
+                                                  final boolean duplicate) {
+        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().id_compte(),
+                operationToEdit, duplicate, dateParDefautPourMoisCourant());
     }
 
     @Override
-    protected List<Button> ajoutEtOrdreBarreBas(final Button btnDuplicate,
-                                                final Button btnDuplicateVirement,
-                                                final Button btnClose) {
-        return List.of(btnDuplicate, btnDuplicateVirement, btnClose);
+    protected PerequationDialog createPerequationDialog(final Perequation perequation) {
+        return new PerequationDialog(this, perequation.id_compte(), perequation, comptes,
+                dateParDefautPourMoisCourant());
     }
 
 }

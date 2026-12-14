@@ -1,4 +1,4 @@
-package org.famille.finances.application;
+package org.famille.finances.application.transverse;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -50,12 +50,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import static org.famille.finances.application.OutilsJfx.FX_FONT_MOIS;
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.SPACING;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.FX_FONT_MOIS;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.SPACING;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 public abstract class AbstractDetailOperationStage extends Stage {
 
@@ -140,7 +140,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
     private void afficherNomDuMois(final Label lblMonthYear) {
         // Formatage lisible en français (ex: "novembre 2026")
         final String monthName =
-                anneeMoisCourant.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH);
+                anneeMoisCourant.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE);
         lblMonthYear.setText(
                 monthName.substring(0, 1).toUpperCase() + monthName.substring(1) + " " +
                         anneeMoisCourant.getYear());
@@ -228,6 +228,51 @@ public abstract class AbstractDetailOperationStage extends Stage {
             TableColumn<OperationAffichage, ?> colType, TableColumn<OperationAffichage, ?> colFreq);
 
     protected void gererLesInteractions() {
+        openrationsViewRawFactory();
+        operationsViewKeyPressed();
+    }
+
+    private void operationsViewKeyPressed() {
+        // 2. Gestion de la touche Supprimer (DELETE / BACK_SPACE) au clavier
+        operationsView.setOnKeyPressed(event -> {
+            final OperationAffichage selectedRow =
+                    operationsView.getSelectionModel().getSelectedItem();
+            if (selectedRow != null &&
+                    (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE)) {
+                handleDelete(selectedRow);
+            } else if (event.getCode() == KeyCode.ESCAPE) {
+                operationsView.getSelectionModel().clearSelection();
+            } else if (event.isShortcutDown() && event.getCode() == KeyCode.D &&
+                    selectedRow != null && !isPerequationOuInteret(selectedRow)) {
+                handleEditOrDuplicate(selectedRow, selectedRow, true);
+            } else if (selectedRow != null && event.getCode() == KeyCode.ENTER &&
+                    !event.isAltDown() && !event.isControlDown() && !event.isShiftDown()) {
+                handleEditOrDuplicate(selectedRow, selectedRow, false);
+            }
+
+            event.consume();
+        });
+    }
+
+    private void handleEditOrDuplicate(final OperationAffichage selectedRow,
+                                       final OperationAffichage selectedRow1,
+                                       final boolean duplicate) {
+        if (selectedRow.virement() != null) {
+            handleEditOrAddVirement(selectedRow1, duplicate);
+        } else {
+            handleEditOrAddOperation(selectedRow1, duplicate);
+        }
+    }
+
+    private void handleDelete(final OperationAffichage selectedRow) {
+        if (selectedRow.virement() != null) {
+            handleDeleteVirement(selectedRow);
+        } else {
+            handleDeleteOperation(selectedRow);
+        }
+    }
+
+    private void openrationsViewRawFactory() {
         // 1. Gestion du double-clic (Édition) et du clic droit (Menu contextuel)
         operationsView.setRowFactory(tv -> {
             final TableRow<OperationAffichage> row = new TableRow<>();
@@ -239,30 +284,18 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
             duplicateItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    if (row.getItem().virement() != null) {
-                        handleEditOrAddVirement(row.getItem(), true);
-                    } else {
-                        handleEditOrAddOperation(row.getItem(), true);
-                    }
+                    handleEditOrDuplicate(row.getItem(), row.getItem(), true);
                 }
             });
             editItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    if (row.getItem().virement() != null) {
-                        handleEditOrAddVirement(row.getItem(), false);
-                    } else {
-                        handleEditOrAddOperation(row.getItem(), false);
-                    }
+                    handleEditOrDuplicate(row.getItem(), row.getItem(), false);
                 }
             });
 
             deleteItem.setOnAction(e -> {
                 if (!row.isEmpty()) {
-                    if (row.getItem().virement() != null) {
-                        handleDeleteVirement(row.getItem());
-                    } else {
-                        handleDeleteOperation(row.getItem());
-                    }
+                    handleDelete(row.getItem());
                 }
             });
 
@@ -276,124 +309,11 @@ public abstract class AbstractDetailOperationStage extends Stage {
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !row.isEmpty()) {
                     final OperationAffichage rowData = row.getItem();
-                    if (row.getItem().virement() != null) {
-                        handleEditOrAddVirement(rowData, false);
-                    } else {
-                        handleEditOrAddOperation(rowData, false);
-                    }
+                    handleEditOrDuplicate(row.getItem(), rowData, false);
                 }
             });
             return row;
         });
-        // 2. Gestion de la touche Supprimer (DELETE / BACK_SPACE) au clavier
-        operationsView.setOnKeyPressed(event -> {
-            final OperationAffichage selectedRow =
-                    operationsView.getSelectionModel().getSelectedItem();
-            if (selectedRow != null &&
-                    (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE)) {
-                if (selectedRow.virement() != null) {
-                    handleDeleteVirement(selectedRow);
-                } else {
-                    handleDeleteOperation(selectedRow);
-                }
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                operationsView.getSelectionModel().clearSelection();
-            } else if (event.isShortcutDown() && event.getCode() == KeyCode.D &&
-                    selectedRow != null && !isPerequationOuInteret(selectedRow)) {
-                if (selectedRow.virement() != null) {
-                    handleEditOrAddVirement(selectedRow, true);
-                } else {
-                    handleEditOrAddOperation(selectedRow, true);
-                }
-            } else if (selectedRow != null && event.getCode() == KeyCode.ENTER &&
-                    !event.isAltDown() && !event.isControlDown() && !event.isShiftDown()) {
-                if (selectedRow.virement() != null) {
-                    handleEditOrAddVirement(selectedRow, false);
-                } else {
-                    handleEditOrAddOperation(selectedRow, false);
-                }
-            }
-
-            event.consume();
-        });
-    }
-
-    protected void handleEditOrAddVirement(final OperationAffichage operationToEdit,
-                                           final boolean duplicate) {
-        // Ouvre le dialogue en mode édition en lui passant l'opération existante
-        final VirementDialog dialog;
-        if (operationToEdit != null) {
-            final VirementAffichage virement = virementService.recupererVirement(operationToEdit);
-            dialog = createVirementDialog(virement, duplicate);
-        } else {
-            dialog = createVirementDialog(null, duplicate);
-        }
-
-        dialog.showAndWait().ifPresent(updatedVirement -> {
-            // 1. Mise à jour en base de données via le repository
-            final OperationAffichage finalOp;
-            if (operationToEdit == null || duplicate) {
-                final Operation operation =
-                        virementService.creerVirement(updatedVirement.operationAffichage(),
-                                updatedVirement.id_compte_cible());
-                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
-            } else {
-                final Operation operation =
-                        virementService.modifierVirement(updatedVirement.operationAffichage(),
-                                updatedVirement.id_compte_cible());
-                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
-            }
-
-            if (operationToEdit == null || duplicate) {
-                operationsMoisEnCours.add(finalOp);
-            } else {
-                final OperationAffichage select =
-                        operationsView.getSelectionModel().getSelectedItem();
-                final int index = operationsMoisEnCours.indexOf(select);
-                if (index >= 0) {
-                    operationsMoisEnCours.set(index, updatedVirement.operationAffichage());
-                } else {
-                    operationsMoisEnCours.add(updatedVirement.operationAffichage());
-                }
-            }
-            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-            // l'affichage
-            chargerOperations();
-        });
-    }
-
-    protected void handleEditOrAddOperation(final OperationAffichage operationToEdit,
-                                            final boolean duplicate) {
-        // Ouvre le dialogue en mode édition en lui passant l'opération existante
-        if (isPerequationOuInteret(operationToEdit)) {
-            handleEditOrAddPerequation(operationToEdit);
-        } else {
-            final OperationDialog dialog = createOperationDialog(operationToEdit, duplicate);
-
-            dialog.showAndWait().ifPresent(updatedOperation -> {
-                // 1. Mise à jour en base de données via le repository
-                final OperationAffichage finalOp =
-                        jfxMetierInterface.mettteAJourOperationOuInsertion(operationToEdit,
-                                updatedOperation);
-                if (finalOp != null) {
-                    operationsMoisEnCours.add(finalOp);
-                } else {
-                    final OperationAffichage select =
-                            operationsView.getSelectionModel().getSelectedItem();
-                    final int index = operationsMoisEnCours.indexOf(select);
-                    if (index >= 0) {
-                        operationsMoisEnCours.set(index, updatedOperation);
-                    } else {
-                        operationsMoisEnCours.add(updatedOperation);
-                    }
-                }
-                calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
-                        updatedOperation.date());
-                // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-                // l'affichage
-                chargerOperations();
-            });
-        }
     }
 
     protected void handleDeleteVirement(final OperationAffichage operationToDelete) {
@@ -445,21 +365,9 @@ public abstract class AbstractDetailOperationStage extends Stage {
             if (response == ButtonType.OK) {
                 final boolean isPerequationInteret = isPerequationOuInteret(operationToDelete);
                 // 1. Suppression effective en base de données via le repository
-                if (!isPerequationInteret) {
-                    if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE)) {
-                        if (!handleDeleteOperationRecurrente(operationToDelete)) {
-                            // Refusé par l'utilisateur
-                            return;
-                        }
-                    } else {
-                        jfxMetierInterface.supprimerOperation(operationToDelete.id());
-                    }
-                } else {
-                    jfxMetierInterface.supprimerPerequationOuInteret(operationToDelete.id());
+                if (handleDeleteSqlOperation(operationToDelete, isPerequationInteret)) {
+                    return;
                 }
-                // Suppression des Perequations et Interets à compter de cette date
-                jfxMetierInterface.supprimerInteretsEtPerequationsDuLendemain(
-                        operationToDelete.id_compte(), operationToDelete.debut());
                 if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE) &&
                         operationToDelete.id() != ID_EMPTY) {
                     final List<OperationAffichage> toDelete = operationsMoisEnCours.stream()
@@ -475,54 +383,25 @@ public abstract class AbstractDetailOperationStage extends Stage {
         });
     }
 
-    protected boolean isPerequationOuInteret(final OperationAffichage operationAffichage) {
-        return operationAffichage != null &&
-                (operationAffichage.typeTransaction().equals(TypeTransaction.PEREQUATION) ||
-                        operationAffichage.typeTransaction().equals(TypeTransaction.INTERET));
-    }
-
-    protected abstract VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
-                                                           final boolean duplicate);
-
-    protected void handleEditOrAddPerequation(final OperationAffichage operationToEdit) {
-        final Perequation perequation = operationToEdit.transformePerequation();
-        if (perequation.isAutomatique()) {
-            OutilsJfx.showAlert("Modification d'une Péréquation",
-                    "Impossible de modifier une " + "Péréquation automatique");
-            return;
-        }
-        final PerequationDialog dialog = createPerequationDialog(perequation);
-        dialog.showAndWait().ifPresent(updatedOperation -> {
-            // 1. Mise à jour en base de données via le repository
-            final OperationAffichage finalOp =
-                    jfxMetierInterface.mettteAJourOuInsertionPerequation(operationToEdit,
-                            updatedOperation);
-            if (finalOp != null) {
-                operationsMoisEnCours.add(finalOp);
-            } else {
-                final OperationAffichage select =
-                        operationsView.getSelectionModel().getSelectedItem();
-                final int index = operationsMoisEnCours.indexOf(select);
-                final OperationAffichage updated =
-                        updatedOperation.type().equals(TypeTransaction.INTERET) ?
-                                updatedOperation.transformeInteret() :
-                                updatedOperation.transformePerequation();
-                if (index >= 0) {
-                    operationsMoisEnCours.set(index, updated);
-                } else {
-                    operationsMoisEnCours.add(updated);
+    private boolean handleDeleteSqlOperation(final OperationAffichage operationToDelete,
+                                             final boolean isPerequationInteret) {
+        if (!isPerequationInteret) {
+            if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE)) {
+                if (!handleDeleteOperationRecurrente(operationToDelete)) {
+                    // Refusé par l'utilisateur
+                    return true;
                 }
+            } else {
+                jfxMetierInterface.supprimerOperation(operationToDelete.id());
             }
-            calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
-                    updatedOperation.date());
-            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-            // l'affichage
-            chargerOperations();
-        });
+        } else {
+            jfxMetierInterface.supprimerPerequationOuInteret(operationToDelete.id());
+        }
+        // Suppression des Perequations et Interets à compter de cette date
+        jfxMetierInterface.supprimerInteretsEtPerequationsDuLendemain(operationToDelete.id_compte(),
+                operationToDelete.debut());
+        return false;
     }
-
-    protected abstract OperationDialog createOperationDialog(
-            final OperationAffichage operationToEdit, final boolean duplicate);
 
     protected boolean handleDeleteVirementRecurrente(final OperationAffichage operationToDelete) {
         final Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
@@ -568,8 +447,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
         return false;
     }
 
-    protected abstract PerequationDialog createPerequationDialog(final Perequation perequation);
-
     protected HBox creerBarreBas() {
         final Button btnClose = new Button("Fermer");
         btnClose.setOnAction(e -> close());
@@ -613,9 +490,138 @@ public abstract class AbstractDetailOperationStage extends Stage {
         return bottomBar;
     }
 
+    protected boolean isPerequationOuInteret(final OperationAffichage operationAffichage) {
+        return operationAffichage != null &&
+                (operationAffichage.typeTransaction().equals(TypeTransaction.PEREQUATION) ||
+                        operationAffichage.typeTransaction().equals(TypeTransaction.INTERET));
+    }
+
+    protected void handleEditOrAddOperation(final OperationAffichage operationToEdit,
+                                            final boolean duplicate) {
+        // Ouvre le dialogue en mode édition en lui passant l'opération existante
+        if (isPerequationOuInteret(operationToEdit)) {
+            handleEditOrAddPerequation(operationToEdit);
+        } else {
+            final OperationDialog dialog = createOperationDialog(operationToEdit, duplicate);
+
+            dialog.showAndWait().ifPresent(updatedOperation -> {
+                // 1. Mise à jour en base de données via le repository
+                final OperationAffichage finalOp =
+                        jfxMetierInterface.mettteAJourOperationOuInsertion(operationToEdit,
+                                updatedOperation);
+                if (finalOp != null) {
+                    operationsMoisEnCours.add(finalOp);
+                } else {
+                    final OperationAffichage select =
+                            operationsView.getSelectionModel().getSelectedItem();
+                    final int index = operationsMoisEnCours.indexOf(select);
+                    if (index >= 0) {
+                        operationsMoisEnCours.set(index, updatedOperation);
+                    } else {
+                        operationsMoisEnCours.add(updatedOperation);
+                    }
+                }
+                calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
+                        updatedOperation.date());
+                // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
+                // l'affichage
+                chargerOperations();
+            });
+        }
+    }
+
+    protected void handleEditOrAddVirement(final OperationAffichage operationToEdit,
+                                           final boolean duplicate) {
+        // Ouvre le dialogue en mode édition en lui passant l'opération existante
+        final VirementDialog dialog;
+        if (operationToEdit != null) {
+            final VirementAffichage virement = virementService.recupererVirement(operationToEdit);
+            dialog = createVirementDialog(virement, duplicate);
+        } else {
+            dialog = createVirementDialog(null, duplicate);
+        }
+
+        dialog.showAndWait().ifPresent(updatedVirement -> {
+            // 1. Mise à jour en base de données via le repository
+            final OperationAffichage finalOp;
+            if (operationToEdit == null || duplicate) {
+                final Operation operation =
+                        virementService.creerVirement(updatedVirement.operationAffichage(),
+                                updatedVirement.id_compte_cible());
+                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
+            } else {
+                final Operation operation =
+                        virementService.modifierVirement(updatedVirement.operationAffichage(),
+                                updatedVirement.id_compte_cible());
+                finalOp = operation.transforme(updatedVirement.operationAffichage().date());
+            }
+
+            if (operationToEdit == null || duplicate) {
+                operationsMoisEnCours.add(finalOp);
+            } else {
+                final OperationAffichage select =
+                        operationsView.getSelectionModel().getSelectedItem();
+                final int index = operationsMoisEnCours.indexOf(select);
+                if (index >= 0) {
+                    operationsMoisEnCours.set(index, updatedVirement.operationAffichage());
+                } else {
+                    operationsMoisEnCours.add(updatedVirement.operationAffichage());
+                }
+            }
+            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
+            // l'affichage
+            chargerOperations();
+        });
+    }
+
     protected abstract List<Button> ajoutEtOrdreBarreBas(final Button btnDuplicate,
                                                          final Button btnDuplicateVirement,
                                                          final Button btnClose);
+
+    protected void handleEditOrAddPerequation(final OperationAffichage operationToEdit) {
+        final Perequation perequation = operationToEdit.transformePerequation();
+        if (perequation.isAutomatique()) {
+            OutilsJfx.showAlert("Modification d'une Péréquation",
+                    "Impossible de modifier une " + "Péréquation automatique");
+            return;
+        }
+        final PerequationDialog dialog = createPerequationDialog(perequation);
+        dialog.showAndWait().ifPresent(updatedOperation -> {
+            // 1. Mise à jour en base de données via le repository
+            final OperationAffichage finalOp =
+                    jfxMetierInterface.mettteAJourOuInsertionPerequation(operationToEdit,
+                            updatedOperation);
+            if (finalOp != null) {
+                operationsMoisEnCours.add(finalOp);
+            } else {
+                final OperationAffichage select =
+                        operationsView.getSelectionModel().getSelectedItem();
+                final int index = operationsMoisEnCours.indexOf(select);
+                final OperationAffichage updated =
+                        updatedOperation.type().equals(TypeTransaction.INTERET) ?
+                                updatedOperation.transformeInteret() :
+                                updatedOperation.transformePerequation();
+                if (index >= 0) {
+                    operationsMoisEnCours.set(index, updated);
+                } else {
+                    operationsMoisEnCours.add(updated);
+                }
+            }
+            calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
+                    updatedOperation.date());
+            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
+            // l'affichage
+            chargerOperations();
+        });
+    }
+
+    protected abstract OperationDialog createOperationDialog(
+            final OperationAffichage operationToEdit, final boolean duplicate);
+
+    protected abstract VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
+                                                           final boolean duplicate);
+
+    protected abstract PerequationDialog createPerequationDialog(final Perequation perequation);
 
     protected LocalDate dateParDefautPourMoisCourant() {
         final LocalDate aujourdHui = LocalDate.now(Clock.systemDefaultZone());

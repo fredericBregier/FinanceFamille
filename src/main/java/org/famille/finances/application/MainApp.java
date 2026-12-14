@@ -21,17 +21,23 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.famille.finances.application.compte.CompteView;
+import org.famille.finances.application.configuration.DialogueConfiguration;
+import org.famille.finances.application.configuration.PreferencesFenetreJfx;
 import org.famille.finances.application.nature.NatureView;
 import org.famille.finances.application.projection.ProjectionsView;
 import org.famille.finances.application.projection.RepartitionDepensesView;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.backend.ServiceSauvegardeH2;
+import org.famille.finances.configuration.ConfigurationFinancesService;
+import org.famille.finances.configuration.FinancesConfig;
+import org.famille.finances.configuration.RedemarrageApplicationService;
+import org.famille.finances.configuration.SauvegardeConfigurationService;
 
 import java.io.File;
 import java.nio.file.Path;
 
 @ApplicationScoped
 public class MainApp {
-    public static final String USER_HOME = "user.home";
     public static final String MAIN_WINDOW = "main-window";
     static final String INLINE_CSS = """
                 .toggle-button {
@@ -54,16 +60,28 @@ public class MainApp {
     private final ProjectionsView projectionsView;
     private final ServiceSauvegardeH2 serviceSauvegardeH2;
     private final RepartitionDepensesView repartitionDepensesView;
+    private final ConfigurationFinancesService configurationFinancesService;
+    private final SauvegardeConfigurationService sauvegardeConfigurationService;
+    private final RedemarrageApplicationService redemarrageApplicationService;
+    private final FinancesConfig financesConfig;
 
     public MainApp(final CompteView compteView, final NatureView natureView,
                    final ProjectionsView projectionsView,
                    final ServiceSauvegardeH2 serviceSauvegardeH2,
-                   final RepartitionDepensesView repartitionDepensesView) {
+                   final RepartitionDepensesView repartitionDepensesView,
+                   final ConfigurationFinancesService configurationFinancesService,
+                   final SauvegardeConfigurationService sauvegardeConfigurationService,
+                   final RedemarrageApplicationService redemarrageApplicationService,
+                   final FinancesConfig financesConfig) {
         this.compteView = compteView;
         this.projectionsView = projectionsView;
         this.natureView = natureView;
         this.serviceSauvegardeH2 = serviceSauvegardeH2;
         this.repartitionDepensesView = repartitionDepensesView;
+        this.configurationFinancesService = configurationFinancesService;
+        this.sauvegardeConfigurationService = sauvegardeConfigurationService;
+        this.redemarrageApplicationService = redemarrageApplicationService;
+        this.financesConfig = financesConfig;
     }
 
     void onPostStartup(@Observes final FxPostStartupEvent event) {
@@ -105,6 +123,7 @@ public class MainApp {
         final Button btnRestaurerComptes = createMenuButton("Restaurer Comptes DB");
         final Button btnZipComptes = createMenuButton("Sauvegarder ZIP DB");
         final Button btnQuitter = createMenuButton("Quitter");
+        final Button btnChangerConfiguration = createMenuButton("Changer Configuration");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -118,7 +137,7 @@ public class MainApp {
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
                         btnNavRepartition, new Separator(), new Label("Actions"), btnNouveauCompte,
                         btnNouveauNature, new Separator(), btnZipComptes, btnSauvegarderComptes,
-                        btnRestaurerComptes, new Separator(), btnQuitter);
+                        btnRestaurerComptes, new Separator(), btnChangerConfiguration, btnQuitter);
         root.setLeft(sidebar);
 
         // --- 3. Instanciation des différentes vues ---
@@ -159,6 +178,7 @@ public class MainApp {
         btnRestaurerComptes.setOnAction(e -> ouvrirPopupImportSql(btnRestaurerComptes));
         btnZipComptes.setOnAction(e -> ouvrirPopupExportZip(btnZipComptes));
         btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
+        btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
 
         // --- 5. Configuration de la fenêtre principale (Stage) ---
         final Scene scene = new Scene(root, OutilsJfx.WINDOWS_WIDTH, OutilsJfx.WINDOWS_HEIGHT);
@@ -188,8 +208,7 @@ public class MainApp {
                 .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.MESSAGE_FICHIER_SQL,
                         ServiceSauvegardeH2.EXTENSION_SQL));
 
-        final Path dossierDefaut =
-                Path.of(System.getProperty(USER_HOME), ServiceSauvegardeH2.FINANCES_FAMILLE_ROOT);
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
         if (dossierDefaut.toFile().isDirectory()) {
             fileChooser.setInitialDirectory(dossierDefaut.toFile());
         }
@@ -235,8 +254,7 @@ public class MainApp {
                 .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.MESSAGE_FICHIER_SQL,
                         ServiceSauvegardeH2.EXTENSION_SQL));
 
-        final Path dossierDefaut =
-                Path.of(System.getProperty(USER_HOME), ServiceSauvegardeH2.FINANCES_FAMILLE_ROOT);
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
         if (dossierDefaut.toFile().isDirectory()) {
             fileChooser.setInitialDirectory(dossierDefaut.toFile());
         }
@@ -284,8 +302,7 @@ public class MainApp {
                 .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
                         ServiceSauvegardeH2.EXTENSION_ZIP));
 
-        final Path dossierDefaut =
-                Path.of(System.getProperty(USER_HOME), ServiceSauvegardeH2.FINANCES_FAMILLE_ROOT);
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
         if (dossierDefaut.toFile().isDirectory()) {
             fileChooser.setInitialDirectory(dossierDefaut.toFile());
         }
@@ -329,6 +346,11 @@ public class MainApp {
         PreferencesFenetreJfx.sauvegarderTaille(primaryStage, MAIN_WINDOW);
         Log.debugf("Exit");
         Quarkus.asyncExit();
+    }
+
+    private void changerConfiguration(final Stage primaryStage) {
+        new DialogueConfiguration(primaryStage, financesConfig, configurationFinancesService,
+                sauvegardeConfigurationService, redemarrageApplicationService).showAndWait();
     }
 
     private void controleTaille(final Stage primaryStage) {

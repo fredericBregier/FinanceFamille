@@ -12,9 +12,9 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.famille.finances.metier.dto.Nature;
 
-import static org.famille.finances.application.OutilsJfx.GRID_GAP;
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.GRID_GAP;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 public class NatureDialog extends Dialog<Nature> {
 

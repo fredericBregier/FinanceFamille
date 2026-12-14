@@ -29,10 +29,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static org.famille.finances.application.OutilsJfx.FX_FONT_STYLE_TITLE;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.SPACING;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.FX_FONT_STYLE_TITLE;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.SPACING;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 @ApplicationScoped
 public class NatureView {
@@ -130,23 +130,7 @@ public class NatureView {
                             .otherwise(contextMenu));
             return row;
         });
-        // 2. Touche Supprimer (DELETE / BACK_SPACE) au clavier
-        tableView.setOnKeyPressed(event -> {
-            final Nature selected = tableView.getSelectionModel().getSelectedItem();
-            if (selected != null &&
-                    (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE)) {
-                handleDeleteNature(selected);
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                tableView.getSelectionModel().clearSelection();
-            } else if (selected != null && event.getCode() == KeyCode.ENTER) {
-                if (event.isAltDown()) {
-                    afficherResume(selected);
-                } else if (!event.isControlDown() && !event.isShiftDown()) {
-                    afficherDetail(selected);
-                }
-            }
-            event.consume();
-        });
+        handleKeyPressed();
     }
 
     private void recupererLesComptes() {
@@ -196,6 +180,26 @@ public class NatureView {
         final long idMasque = selection.id();
         new ResumeNatureStage(compteList, idMasque, natureObservableList, jfxMetierInterface,
                 calculParMois, calculDeltaAjustement, virementService).showAndWait();
+    }
+
+    private void handleKeyPressed() {
+        // 2. Touche Supprimer (DELETE / BACK_SPACE) au clavier
+        tableView.setOnKeyPressed(event -> {
+            final Nature selected = tableView.getSelectionModel().getSelectedItem();
+            if (selected != null &&
+                    (event.getCode() == KeyCode.DELETE || event.getCode() == KeyCode.BACK_SPACE)) {
+                handleDeleteNature(selected);
+            } else if (event.getCode() == KeyCode.ESCAPE) {
+                tableView.getSelectionModel().clearSelection();
+            } else if (selected != null && event.getCode() == KeyCode.ENTER) {
+                if (event.isAltDown()) {
+                    afficherResume(selected);
+                } else if (!event.isControlDown() && !event.isShiftDown()) {
+                    afficherDetail(selected);
+                }
+            }
+            event.consume();
+        });
     }
 
     public void refresh() {

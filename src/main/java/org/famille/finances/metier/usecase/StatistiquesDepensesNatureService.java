@@ -25,6 +25,7 @@ public class StatistiquesDepensesNatureService {
     private final CalculParMois calculParMois;
     private final JfxMetierInterface jfxMetierInterface;
     private final Map<CleCache, Map<String, BigDecimal>> cache = new ConcurrentHashMap<>();
+
     public StatistiquesDepensesNatureService(final CalculParMois calculParMois,
                                              final JfxMetierInterface jfxMetierInterface) {
         this.calculParMois = calculParMois;

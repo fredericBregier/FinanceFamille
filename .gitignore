@@ -1,7 +1,13 @@
 #Maven
 target/
+# jpackage
 distribution/
+# test en dev
 logs/
+donnees/
+config/
+sauvegardes/
+
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup

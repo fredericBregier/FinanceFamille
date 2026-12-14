@@ -33,7 +33,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
-import org.famille.finances.application.OutilsJfx;
+import org.famille.finances.application.transverse.OutilsJfx;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.LigneProjectionMensuelle;
 import org.famille.finances.metier.dto.PointProjectionMensuel;
@@ -54,15 +55,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
-import static org.famille.finances.application.OutilsJfx.FORMAT_MOIS_ANNEE;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL_SMALL;
+import static org.famille.finances.application.transverse.OutilsJfx.FORMAT_MOIS_ANNEE;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL_SMALL;
 
 @ApplicationScoped
 public class ProjectionsView {
 
-    public static final int MINIMUM_ANNEE = 2020;
-    public static final int MAXIMUM_ANNEE = 2100;
     public static final double PAS_GRADUATION = 50.0;
     public static final String BACKGROUND_COLOR = "-fx-background-color: ";
     public static final String BACKGROUND_INSETS = ", white; -fx-background-insets: 0, 2;";
@@ -80,9 +79,8 @@ public class ProjectionsView {
     private final Map<String, String> couleurParNomCompte = new LinkedHashMap<>();
 
     private final ComboBox<ModePeriode> comboPeriode = new ComboBox<>();
-    private final Spinner<Integer> spinnerAnnee =
-            new Spinner<>(MINIMUM_ANNEE, MAXIMUM_ANNEE, LocalDate.now(clock).getYear() + 1);
-    private final Spinner<Integer> spinnerNbAnnees = new Spinner<>(2, 30, 5);
+    private final Spinner<Integer> spinnerAnnee;
+    private final Spinner<Integer> spinnerNbAnnees;
     private final ToggleButton btnModeTableau = new ToggleButton("Tableau");
     private final ToggleButton btnModeGraphe = new ToggleButton("Graphe");
     private final Button btnCalculer = new Button("Actualiser la projection");
@@ -98,10 +96,16 @@ public class ProjectionsView {
 
     public ProjectionsView(final ServiceProjection serviceProjection,
                            final JfxMetierInterface jfxMetierInterface,
+                           final ConfigurationFinancesService configurationFinancesService,
                            @VirtualThreads final ExecutorService vThreads) {
         this.serviceProjection = serviceProjection;
         this.jfxMetierInterface = jfxMetierInterface;
         this.vThreads = vThreads;
+        spinnerNbAnnees = new Spinner<>(2, configurationFinancesService.getAnneesFutures(),
+                configurationFinancesService.getProjectionAnnees());
+        spinnerAnnee = new Spinner<>(configurationFinancesService.getMinAnneeProjection(),
+                configurationFinancesService.getMaxAnneeProjection(),
+                LocalDate.now(clock).getYear() + 1);
     }
 
     public VBox creerProjectionsView() {
@@ -500,26 +504,29 @@ public class ProjectionsView {
 
     private void appliquerMiseEnAvant() {
         for (final XYChart.Series<String, Number> serie : lineChart.getData()) {
-            final Long compteId = trouverCompteIdPourSerie(serie);
-            final String couleurHex = PaletteCompte.couleurHexPourCompte(compteId);
-            final boolean aucunFiltre = compteMisEnAvantId == null;
-            final boolean estSelectionne = compteId != null && compteId.equals(compteMisEnAvantId);
+            miseEnAvantSerie(serie);
+        }
+    }
 
-            final Node ligne = serie.getNode();
-            if (ligne != null) {
-                final String epaisseur = estSelectionne ? "3.5px" : "2.2px";
-                final double opacite = (aucunFiltre || estSelectionne) ? 1.0 : 0.25;
-                ligne.setStyle("-fx-stroke: " + couleurHex + "; -fx-stroke-width: " + epaisseur +
-                        "; -fx-opacity: " + opacite + ";");
-            }
+    private void miseEnAvantSerie(final XYChart.Series<String, Number> serie) {
+        final Long compteId = trouverCompteIdPourSerie(serie);
+        final String couleurHex = PaletteCompte.couleurHexPourCompte(compteId);
+        final boolean aucunFiltre = compteMisEnAvantId == null;
+        final boolean estSelectionne = compteId != null && compteId.equals(compteMisEnAvantId);
 
-            for (final XYChart.Data<String, Number> point : serie.getData()) {
-                if (point.getNode() != null) {
-                    final double opacitePoint = (aucunFiltre || estSelectionne) ? 1.0 : 0.25;
-                    point.getNode().setStyle(BACKGROUND_COLOR + couleurHex +
-                            ", white; -fx-background-insets: 0, 2; -fx-opacity: " + opacitePoint +
-                            ";");
-                }
+        final Node ligne = serie.getNode();
+        if (ligne != null) {
+            final String epaisseur = estSelectionne ? "3.5px" : "2.2px";
+            final double opacite = (aucunFiltre || estSelectionne) ? 1.0 : 0.25;
+            ligne.setStyle("-fx-stroke: " + couleurHex + "; -fx-stroke-width: " + epaisseur +
+                    "; -fx-opacity: " + opacite + ";");
+        }
+
+        for (final XYChart.Data<String, Number> point : serie.getData()) {
+            if (point.getNode() != null) {
+                final double opacitePoint = (aucunFiltre || estSelectionne) ? 1.0 : 0.25;
+                point.getNode().setStyle(BACKGROUND_COLOR + couleurHex +
+                        ", white; -fx-background-insets: 0, 2; -fx-opacity: " + opacitePoint + ";");
             }
         }
     }

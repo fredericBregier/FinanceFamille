@@ -19,7 +19,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import org.famille.finances.application.OutilsJfx;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
@@ -32,11 +32,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 
-import static org.famille.finances.application.OutilsJfx.FX_ALIGNMENT_MONTANT;
-import static org.famille.finances.application.OutilsJfx.FX_FONT_STYLE_TITLE;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.FX_ALIGNMENT_MONTANT;
+import static org.famille.finances.application.transverse.OutilsJfx.FX_FONT_STYLE_TITLE;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
 
 @ApplicationScoped
 public class CompteView {
@@ -84,11 +84,19 @@ public class CompteView {
                 data -> new ReadOnlyObjectWrapper<>(data.getValue().type().name()));
         colType.setPrefWidth(PREF_WIDTH_COL);
 
+        final int anneeEnCours = LocalDate.now(Clock.systemDefaultZone()).getYear();
+        final TableColumn<Compte, BigDecimal> colRecettesAnnee =
+                createColRecettesAnnee(anneeEnCours);
+        final TableColumn<Compte, BigDecimal> colDepensesAnnee =
+                createColDepensesAnnee(anneeEnCours);
+
         prepareTableView();
         // Ajout des colonnes au tableau
         tableView.getColumns().add(colLabel);
         tableView.getColumns().add(colAmountInitial);
         tableView.getColumns().add(colAmount);
+        tableView.getColumns().add(colRecettesAnnee);
+        tableView.getColumns().add(colDepensesAnnee);
         tableView.getColumns().add(colDelta);
         tableView.getColumns().add(colType);
 
@@ -150,7 +158,7 @@ public class CompteView {
     private TableColumn<Compte, BigDecimal> createColDelta() {
         final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Delta (€)");
         colAmount.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(
-                calculDeltaAjustement.calculerDeltaDerniereCorrection(data.getValue().id(),
+                calculDeltaAjustement.calculerResumeAnnuelCompte(data.getValue().id(),
                         LocalDate.now(Clock.systemDefaultZone())).delta()));
         colAmount.setPrefWidth(PREF_WIDTH_COL);
         colAmount.setCellFactory(column -> new TableCell<>() {
@@ -166,6 +174,20 @@ public class CompteView {
             }
         });
         return colAmount;
+    }
+
+    private TableColumn<Compte, BigDecimal> createColRecettesAnnee(final int annee) {
+        final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
+        return createColonneMontant("Recettes " + annee + " (€)", compte ->
+                calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
+                        .recettes());
+    }
+
+    private TableColumn<Compte, BigDecimal> createColDepensesAnnee(final int annee) {
+        final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
+        return createColonneMontant("Dépenses " + annee + " (€)", compte ->
+                calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
+                        .depenses());
     }
 
     private void prepareTableView() {
@@ -225,6 +247,29 @@ public class CompteView {
     private void recupererLesNatures() {
         // On appelle notre fonction de base de données
         natureObservables.setAll(jfxMetierInterface.listerNatures());
+    }
+
+    private TableColumn<Compte, BigDecimal> createColonneMontant(
+            final String titre,
+            final java.util.function.Function<Compte, BigDecimal> extracteur) {
+        final TableColumn<Compte, BigDecimal> colonne = new TableColumn<>(titre);
+        colonne.setCellValueFactory(
+                data -> new ReadOnlyObjectWrapper<>(extracteur.apply(data.getValue())));
+        colonne.setPrefWidth(PREF_WIDTH_COL);
+        colonne.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(final BigDecimal montant, final boolean empty) {
+                super.updateItem(montant, empty);
+                if (empty || montant == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(OutilsJfx.decimalFormat().format(montant));
+                    setStyle(FX_ALIGNMENT_MONTANT);
+                }
+            }
+        });
+        return colonne;
     }
 
     private void afficherDetail(final Compte selection) {

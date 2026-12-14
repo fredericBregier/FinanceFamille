@@ -19,7 +19,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
-import org.famille.finances.application.OutilsJfx;
+import org.famille.finances.application.transverse.OutilsJfx;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
@@ -37,8 +38,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
 
 @ApplicationScoped
 public class RepartitionDepensesView extends BorderPane {
@@ -47,6 +48,7 @@ public class RepartitionDepensesView extends BorderPane {
 
     private final StatistiquesDepensesNatureService statistiquesService;
     private final JfxMetierInterface jfxMetierInterface;
+    private final ConfigurationFinancesService configurationFinancesService;
 
     private final ComboBox<Integer> comboAnnee = new ComboBox<>();
     private final ComboBox<Compte> comboCompte = new ComboBox<>();
@@ -63,9 +65,11 @@ public class RepartitionDepensesView extends BorderPane {
     private boolean synchronisationEnCours = false;
 
     public RepartitionDepensesView(final StatistiquesDepensesNatureService statistiquesService,
-                                   final JfxMetierInterface jfxMetierInterface) {
+                                   final JfxMetierInterface jfxMetierInterface,
+                                   final ConfigurationFinancesService configurationFinancesService) {
         this.statistiquesService = statistiquesService;
         this.jfxMetierInterface = jfxMetierInterface;
+        this.configurationFinancesService = configurationFinancesService;
     }
 
     public BorderPane creerRepartitionView() {
@@ -86,7 +90,7 @@ public class RepartitionDepensesView extends BorderPane {
 
         final List<Compte> tousLesComptes = jfxMetierInterface.listerComptes();
         final int anneeActuelle = LocalDate.now(Clock.systemDefaultZone()).getYear();
-        final int anneeFin = anneeActuelle + 20;
+        final int anneeFin = anneeActuelle + configurationFinancesService.getAnneesFutures();
         final int anneeDebut =
                 tousLesComptes.stream().map(Compte::dateDebut).map(LocalDate::getYear)
                         .min(Comparator.naturalOrder()).orElse(anneeActuelle);
@@ -171,7 +175,8 @@ public class RepartitionDepensesView extends BorderPane {
 
         // Adapte le constructeur de PieDepensesTask selon ta version (avec moisFiltre)
         final PieDepensesTask task =
-                new PieDepensesTask(statistiquesService, annee, compteFiltre, true);
+                new PieDepensesTask(statistiquesService, annee, compteFiltre,
+                        configurationFinancesService.isExclureVirementsDefaut());
         tacheEnCours = task;
 
         indicateurChargement.setVisible(true);

@@ -10,7 +10,7 @@ import org.famille.finances.metier.proxy.JfxMetierInterface;
 
 import java.util.List;
 
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
 
 @ApplicationScoped
 public class VirementService {

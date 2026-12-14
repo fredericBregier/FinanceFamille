@@ -4,7 +4,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import org.famille.finances.backend.ReferentialSeeder;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Nature;
 
 import java.util.List;
@@ -22,8 +22,8 @@ public class NatureRepository implements PanacheRepository<NatureEntity> {
     @Transactional
     public List<Nature> listNatures() {
         return listAll(Sort.ascending("libelle")).stream()
-                .filter(n -> n.id != ReferentialSeeder.ID_SOLDE_OPERATION &&
-                        n.id != ReferentialSeeder.ID_INTERETS_OPERATION)
+                .filter(n -> n.id != ConfigurationFinancesService.ID_SOLDE_OPERATION &&
+                        n.id != ConfigurationFinancesService.ID_INTERETS_OPERATION)
                 .map(n -> new Nature(n.getId(), n.getLibelle())).toList();
     }
 

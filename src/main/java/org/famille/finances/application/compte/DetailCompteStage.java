@@ -11,11 +11,11 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
-import org.famille.finances.application.AbstractDetailOperationStage;
-import org.famille.finances.application.OutilsJfx;
 import org.famille.finances.application.operation.OperationDialog;
 import org.famille.finances.application.operation.VirementDialog;
 import org.famille.finances.application.perequation.PerequationDialog;
+import org.famille.finances.application.transverse.AbstractDetailOperationStage;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.dto.OperationAffichage;
@@ -36,13 +36,13 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static org.famille.finances.application.OutilsJfx.FX_ALIGNMENT_MONTANT;
-import static org.famille.finances.application.OutilsJfx.ID_EMPTY;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH;
-import static org.famille.finances.application.OutilsJfx.PREF_WIDTH_COL;
-import static org.famille.finances.application.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
-import static org.famille.finances.application.OutilsJfx.WINDOWS_HEIGHT;
-import static org.famille.finances.application.OutilsJfx.WINDOWS_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.FX_ALIGNMENT_MONTANT;
+import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH;
+import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_COL;
+import static org.famille.finances.application.transverse.OutilsJfx.TOP_RIGHT_BOTTOM_LEFT;
+import static org.famille.finances.application.transverse.OutilsJfx.WINDOWS_HEIGHT;
+import static org.famille.finances.application.transverse.OutilsJfx.WINDOWS_WIDTH;
 
 public class DetailCompteStage extends AbstractDetailOperationStage {
     private final Map<Long, Nature> mapNature = new HashMap<>();
@@ -202,26 +202,6 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
-                                                  final boolean duplicate) {
-        return new VirementDialog(this, comptes, idCompte, operationToEdit, duplicate,
-                dateParDefautPourMoisCourant());
-    }
-
-    @Override
-    protected OperationDialog createOperationDialog(final OperationAffichage operationToEdit,
-                                                    final boolean duplicate) {
-        return new OperationDialog(this, comptes, natures, idCompte, ID_EMPTY, operationToEdit,
-                duplicate, dateParDefautPourMoisCourant());
-    }
-
-    @Override
-    protected PerequationDialog createPerequationDialog(final Perequation perequation) {
-        return new PerequationDialog(this, idCompte, perequation, comptes,
-                dateParDefautPourMoisCourant());
-    }
-
-    @Override
     protected List<Button> ajoutEtOrdreBarreBas(final Button btnDuplicate,
                                                 final Button btnDuplicateVirement,
                                                 final Button btnClose) {
@@ -234,6 +214,26 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
 
         return List.of(btnAddOperation, btnDuplicate, btnPerequation, btnAddVirement,
                 btnDuplicateVirement, btnClose);
+    }
+
+    @Override
+    protected OperationDialog createOperationDialog(final OperationAffichage operationToEdit,
+                                                    final boolean duplicate) {
+        return new OperationDialog(this, comptes, natures, idCompte, ID_EMPTY, operationToEdit,
+                duplicate, dateParDefautPourMoisCourant());
+    }
+
+    @Override
+    protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
+                                                  final boolean duplicate) {
+        return new VirementDialog(this, comptes, idCompte, operationToEdit, duplicate,
+                dateParDefautPourMoisCourant());
+    }
+
+    @Override
+    protected PerequationDialog createPerequationDialog(final Perequation perequation) {
+        return new PerequationDialog(this, idCompte, perequation, comptes,
+                dateParDefautPourMoisCourant());
     }
 
     private void ajouterPerequation() {
