@@ -2,6 +2,7 @@ package org.famille.finances.application.projection;
 
 import io.quarkus.virtual.threads.VirtualThreads;
 import jakarta.enterprise.context.ApplicationScoped;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -216,6 +217,7 @@ public class ProjectionsView {
         axeSolde.setForceZeroInRange(false);
         lineChart.setTitle("Évolution mensuelle des soldes");
         lineChart.setCreateSymbols(true);
+        lineChart.setAnimated(false);
 
         final NumberFormat formatMontant = OutilsJfx.decimalFormat();
         axeSolde.setTickLabelFormatter(new StringConverter<>() {
@@ -373,6 +375,7 @@ public class ProjectionsView {
     private void mettreAJourGraphe(final List<PointProjectionMensuel> points) {
         compteMisEnAvantId = null;
         lineChart.getData().clear();
+        axeMois.getCategories().clear();
         if (points.isEmpty()) {
             axeSolde.setAutoRanging(true);
             axeSolde.setForceZeroInRange(true);
@@ -406,25 +409,32 @@ public class ProjectionsView {
         }
 
         lineChart.getData().addAll(seriesParCompte.values());
-        lineChart.applyCss();
-        synchroniserLegende(seriesParCompte, couleurParNomCompte);
-        appliquerMiseEnAvant();
-        seriesParCompte.forEach((compteId, serie) -> {
-            final String couleur = PaletteCompte.couleurHexPourCompte(compteId);
-            final Node ligne = serie.getNode();
-            if (ligne != null) {
-                ligne.setStyle("-fx-stroke: " + couleur + "; -fx-stroke-width: 2.2px;");
-            }
-            for (final XYChart.Data<String, Number> d : serie.getData()) {
-                if (d.getNode() != null) {
-                    d.getNode().setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
+
+        Platform.runLater(() -> {
+            lineChart.applyCss();
+            lineChart.layout();
+            synchroniserLegende(seriesParCompte, couleurParNomCompte);
+            appliquerMiseEnAvant();
+            seriesParCompte.forEach((compteId, serie) -> {
+                final String couleur = PaletteCompte.couleurHexPourCompte(compteId);
+                final Node ligne = serie.getNode();
+                if (ligne != null) {
+                    final String epaisseur =
+                            compteId.equals(compteMisEnAvantId) ? "3.5px" : "2.2px";
+                    ligne.setStyle(
+                            "-fx-stroke: " + couleur + "; -fx-stroke-width: " + epaisseur + ";");
                 }
-                d.nodeProperty().addListener((obs, oldN, newN) -> {
-                    if (newN != null) {
-                        newN.setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
+                for (final XYChart.Data<String, Number> d : serie.getData()) {
+                    if (d.getNode() != null) {
+                        d.getNode().setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
                     }
-                });
-            }
+                    d.nodeProperty().addListener((obs, oldN, newN) -> {
+                        if (newN != null) {
+                            newN.setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
+                        }
+                    });
+                }
+            });
         });
     }
 

@@ -26,6 +26,7 @@ import org.famille.finances.application.configuration.PreferencesFenetreJfx;
 import org.famille.finances.application.nature.NatureView;
 import org.famille.finances.application.projection.ProjectionsView;
 import org.famille.finances.application.projection.RepartitionDepensesView;
+import org.famille.finances.application.transverse.CalculatriceSoldeDialog;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.backend.ServiceSauvegardeH2;
 import org.famille.finances.configuration.ConfigurationFinancesService;
@@ -64,6 +65,8 @@ public class MainApp {
     private final SauvegardeConfigurationService sauvegardeConfigurationService;
     private final RedemarrageApplicationService redemarrageApplicationService;
     private final FinancesConfig financesConfig;
+
+    private CalculatriceSoldeDialog calculatriceDialog;
 
     public MainApp(final CompteView compteView, final NatureView natureView,
                    final ProjectionsView projectionsView,
@@ -124,6 +127,7 @@ public class MainApp {
         final Button btnZipComptes = createMenuButton("Sauvegarder ZIP DB");
         final Button btnQuitter = createMenuButton("Quitter");
         final Button btnChangerConfiguration = createMenuButton("Changer Configuration");
+        final Button btnCalculatrice = createMenuButton("🧮 Calculatrice (+/-)");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -136,8 +140,9 @@ public class MainApp {
         sidebar.getChildren()
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
                         btnNavRepartition, new Separator(), new Label("Actions"), btnNouveauCompte,
-                        btnNouveauNature, new Separator(), btnZipComptes, btnSauvegarderComptes,
-                        btnRestaurerComptes, new Separator(), btnChangerConfiguration, btnQuitter);
+                        btnNouveauNature, btnCalculatrice, new Separator(), btnZipComptes,
+                        btnSauvegarderComptes, btnRestaurerComptes, new Separator(),
+                        btnChangerConfiguration, btnQuitter);
         root.setLeft(sidebar);
 
         // --- 3. Instanciation des différentes vues ---
@@ -179,6 +184,7 @@ public class MainApp {
         btnZipComptes.setOnAction(e -> ouvrirPopupExportZip(btnZipComptes));
         btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
         btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
+        btnCalculatrice.setOnAction(e -> ouvrirCalculatrice(primaryStage));
 
         // --- 5. Configuration de la fenêtre principale (Stage) ---
         final Scene scene = new Scene(root, OutilsJfx.WINDOWS_WIDTH, OutilsJfx.WINDOWS_HEIGHT);
@@ -372,5 +378,15 @@ public class MainApp {
             alert.setContentText(message);
             alert.showAndWait();
         });
+    }
+
+    private void ouvrirCalculatrice(final Stage primaryStage) {
+        if (calculatriceDialog == null) {
+            calculatriceDialog = new CalculatriceSoldeDialog(primaryStage, null);
+        }
+        if (!calculatriceDialog.isShowing()) {
+            calculatriceDialog.show();
+        }
+        calculatriceDialog.toFront();
     }
 }

@@ -2,6 +2,7 @@ package org.famille.finances.application.projection;
 
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -121,6 +122,7 @@ public class RepartitionDepensesView extends BorderPane {
 
     private StackPane construireZoneGraphique() {
         pieChart.setTitle("Dépenses par nature");
+        pieChart.setAnimated(false);
         pieChart.setLabelsVisible(true);
         pieChart.setLegendVisible(true);
         pieChart.setClockwise(true);
@@ -233,6 +235,11 @@ public class RepartitionDepensesView extends BorderPane {
         pieChart.setTitle("Dépenses par nature — " + annee + " (" + libelleCompte + ")");
         pieChart.setData(slices);
         installerInfobulles(slices);
+
+        Platform.runLater(() -> {
+            pieChart.applyCss();
+            pieChart.layout();
+        });
     }
 
     private void installerInfobulles(final List<PieChart.Data> slices) {
