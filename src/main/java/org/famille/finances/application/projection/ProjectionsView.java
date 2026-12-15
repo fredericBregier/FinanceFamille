@@ -226,7 +226,7 @@ public class ProjectionsView {
                 if (object == null) {
                     return "";
                 }
-                return formatMontant.format(object.doubleValue()) + " €";
+                return formatMontant.format(object.doubleValue());
             }
 
             @Override
@@ -397,7 +397,7 @@ public class ProjectionsView {
             final XYChart.Data<String, Number> point =
                     new XYChart.Data<>(libelleMois, pt.soldeDebutMois());
             final String texteTooltip = pt.nomCompte() + " — " + libelleMois + " : " +
-                    formaterMontantEuros(pt.soldeDebutMois());
+                    OutilsJfx.decimalFormat().format(pt.soldeDebutMois());
 
             point.nodeProperty().addListener((obs, oldNode, newNode) -> {
                 if (newNode != null) {
@@ -473,10 +473,6 @@ public class ProjectionsView {
         }
         final double ordre = Math.pow(10.0, Math.floor(Math.log10(pasBrut)));
         return Math.ceil(pasBrut / ordre) * ordre;
-    }
-
-    private String formaterMontantEuros(final BigDecimal montant) {
-        return OutilsJfx.decimalFormat().format(montant) + " €";
     }
 
     private void synchroniserLegende(
@@ -598,7 +594,7 @@ public class ProjectionsView {
                     setStyle("");
                     return;
                 }
-                setText(OutilsJfx.decimalFormat().format(montant) + " €");
+                setText(OutilsJfx.decimalFormat().format(montant));
                 setAlignment(Pos.CENTER_RIGHT);
                 final String poids = gras ? "-fx-font-weight: bold;" : "";
                 setStyle("-fx-text-fill: " + couleurHex + "; " + poids);

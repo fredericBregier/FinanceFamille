@@ -359,6 +359,16 @@ public class MainApp {
                 sauvegardeConfigurationService, redemarrageApplicationService).showAndWait();
     }
 
+    private void ouvrirCalculatrice(final Stage primaryStage) {
+        if (calculatriceDialog == null) {
+            calculatriceDialog = new CalculatriceSoldeDialog(primaryStage, null);
+        }
+        if (!calculatriceDialog.isShowing()) {
+            calculatriceDialog.show();
+        }
+        calculatriceDialog.toFront();
+    }
+
     private void controleTaille(final Stage primaryStage) {
         PreferencesFenetreJfx.restaurerTaille(primaryStage, MAIN_WINDOW);
 
@@ -378,15 +388,5 @@ public class MainApp {
             alert.setContentText(message);
             alert.showAndWait();
         });
-    }
-
-    private void ouvrirCalculatrice(final Stage primaryStage) {
-        if (calculatriceDialog == null) {
-            calculatriceDialog = new CalculatriceSoldeDialog(primaryStage, null);
-        }
-        if (!calculatriceDialog.isShowing()) {
-            calculatriceDialog.show();
-        }
-        calculatriceDialog.toFront();
     }
 }

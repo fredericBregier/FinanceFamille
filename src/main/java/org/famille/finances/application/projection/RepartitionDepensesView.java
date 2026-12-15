@@ -1,6 +1,7 @@
 package org.famille.finances.application.projection;
 
 import io.quarkus.logging.Log;
+import io.quarkus.runtime.Shutdown;
 import jakarta.enterprise.context.ApplicationScoped;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -28,6 +29,8 @@ import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -55,15 +58,17 @@ public class RepartitionDepensesView extends BorderPane {
     private final ComboBox<Compte> comboCompte = new ComboBox<>();
     private final ProgressIndicator indicateurChargement = new ProgressIndicator();
     private final Label labelStatut = new Label();
-
-    private final PieChart pieChart = new PieChart();
     private final StackPane zoneGraphique = new StackPane();
-
     private final ExecutorService executor = Executors.newThreadPerTaskExecutor(
             Thread.ofVirtual().name("repartition-depenses-vt-", 0).factory());
-
+    private PieChart pieChart;
     private PieDepensesTask tacheEnCours;
     private boolean synchronisationEnCours = false;
+    private boolean reconstructionEnCours = false;
+
+    private Map<String, BigDecimal> derniersTotaux;
+    private Integer derniereAnnee;
+    private Compte dernierCompteFiltre;
 
     public RepartitionDepensesView(final StatistiquesDepensesNatureService statistiquesService,
                                    final JfxMetierInterface jfxMetierInterface,
@@ -78,6 +83,7 @@ public class RepartitionDepensesView extends BorderPane {
         setTop(construireBarreFiltres());
         setCenter(construireZoneGraphique());
 
+        brancherSurveillanceAffichage();
         initialiserValeursParDefaut();
         brancherListeners();
         rafraichirGraphique();
@@ -121,14 +127,52 @@ public class RepartitionDepensesView extends BorderPane {
     }
 
     private StackPane construireZoneGraphique() {
-        pieChart.setTitle("Dépenses par nature");
-        pieChart.setAnimated(false);
-        pieChart.setLabelsVisible(true);
-        pieChart.setLegendVisible(true);
-        pieChart.setClockwise(true);
-
-        zoneGraphique.getChildren().add(pieChart);
+        pieChart = creerPieChart();
+        zoneGraphique.getChildren().setAll(pieChart);
         return zoneGraphique;
+    }
+
+    private PieChart creerPieChart() {
+        final PieChart chart = new PieChart();
+        chart.setTitle("Dépenses par nature");
+        chart.setAnimated(false);
+        chart.setLabelsVisible(true);
+        chart.setLegendVisible(true);
+        chart.setClockwise(true);
+        return chart;
+    }
+
+    private void brancherSurveillanceAffichage() {
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null && isVisible() && derniersTotaux != null) {
+                reconstruirePieChartAuRetour();
+            }
+        });
+
+        visibleProperty().addListener((obs, wasVisible, isNowVisible) -> {
+            if (Boolean.TRUE.equals(isNowVisible) && getScene() != null && derniersTotaux != null) {
+                reconstruirePieChartAuRetour();
+            }
+        });
+    }
+
+    private void reconstruirePieChartAuRetour() {
+        if (reconstructionEnCours) {
+            return;
+        }
+        reconstructionEnCours = true;
+        Platform.runLater(() -> {
+            try {
+                if (getScene() == null || !isVisible() || derniersTotaux == null) {
+                    return;
+                }
+                pieChart = creerPieChart();
+                zoneGraphique.getChildren().setAll(pieChart);
+                appliquerDonneesAuPieChart(derniersTotaux, derniereAnnee, dernierCompteFiltre);
+            } finally {
+                reconstructionEnCours = false;
+            }
+        });
     }
 
     private void initialiserValeursParDefaut() {
@@ -175,10 +219,8 @@ public class RepartitionDepensesView extends BorderPane {
             tacheEnCours.cancel(false);
         }
 
-        // Adapte le constructeur de PieDepensesTask selon ta version (avec moisFiltre)
-        final PieDepensesTask task =
-                new PieDepensesTask(statistiquesService, annee, compteFiltre,
-                        configurationFinancesService.isExclureVirementsDefaut());
+        final PieDepensesTask task = new PieDepensesTask(statistiquesService, annee, compteFiltre,
+                configurationFinancesService.isExclureVirementsDefaut());
         tacheEnCours = task;
 
         indicateurChargement.setVisible(true);
@@ -191,7 +233,10 @@ public class RepartitionDepensesView extends BorderPane {
             indicateurChargement.setVisible(false);
             labelStatut.setText("");
 
-            appliquerDonneesAuPieChart(task.getValue(), annee, compteFiltre);
+            derniersTotaux = task.getValue();
+            derniereAnnee = annee;
+            dernierCompteFiltre = compteFiltre;
+            appliquerDonneesAuPieChart(derniersTotaux, annee, compteFiltre);
         });
 
         task.setOnFailed(event -> {
@@ -223,14 +268,13 @@ public class RepartitionDepensesView extends BorderPane {
         if (totaux != null) {
             totaux.entrySet().stream().filter(e -> e.getValue() != null &&
                             e.getValue().compareTo(BigDecimal.ZERO) > 0)
-                    .sorted(Map.Entry.comparingByValue(
-                            Comparator.reverseOrder())).forEach(
+                    .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder())).forEach(
                             e -> slices.add(new PieChart.Data(e.getKey(),
                                     e.getValue().doubleValue())));
         }
 
-        final String libelleCompte = (compteFiltre == null) ? "Tous les comptes" :
-                compteFiltre.nom(); // adapte selon le getter de Compte
+        final String libelleCompte =
+                (compteFiltre == null) ? "Tous les comptes" : compteFiltre.nom();
 
         pieChart.setTitle("Dépenses par nature — " + annee + " (" + libelleCompte + ")");
         pieChart.setData(slices);
@@ -251,7 +295,8 @@ public class RepartitionDepensesView extends BorderPane {
             return;
         }
 
-        final NumberFormat formatMontant = NumberFormat.getCurrencyInstance(Locale.FRANCE);
+        final DecimalFormatSymbols symbolesFr = DecimalFormatSymbols.getInstance(Locale.FRANCE);
+        final DecimalFormat formatMontant = new DecimalFormat("#,##0.00", symbolesFr);
         final NumberFormat formatPourcent = NumberFormat.getNumberInstance(Locale.FRANCE);
         formatPourcent.setMinimumFractionDigits(1);
         formatPourcent.setMaximumFractionDigits(1);
@@ -261,9 +306,8 @@ public class RepartitionDepensesView extends BorderPane {
             final BigDecimal pourcentage = montant.multiply(BigDecimal.valueOf(100))
                     .divide(total, 1, RoundingMode.HALF_UP);
 
-            final String texte =
-                    slice.getName() + "\nMontant : " + formatMontant.format(montant) + "\nPart : " +
-                            formatPourcent.format(pourcentage) + " %";
+            final String texte = slice.getName() + "\nMontant : " + formatMontant.format(montant) +
+                    " €\nPart : " + formatPourcent.format(pourcentage) + " %";
 
             final Tooltip tooltip = new Tooltip(texte);
             tooltip.setShowDelay(Duration.millis(120));
@@ -293,12 +337,13 @@ public class RepartitionDepensesView extends BorderPane {
                 } else if (item == null) {
                     setText("Tous les comptes");
                 } else {
-                    setText(item.nom()); // adapte selon le getter de Compte
+                    setText(item.nom());
                 }
             }
         };
     }
 
+    @Shutdown
     public void fermer() {
         if (tacheEnCours != null && tacheEnCours.isRunning()) {
             tacheEnCours.cancel(false);

@@ -24,12 +24,11 @@ import java.util.Optional;
 
 public class CalculatriceSoldeDialog extends Stage {
 
+    private final TextField affichage = new TextField("0.00");
+    private final Label etatOperation = new Label("");
     private BigDecimal total = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     private String operateurEnAttente = null;
     private boolean nouvelleSaisie = true;
-
-    private final TextField affichage = new TextField("0.00");
-    private final Label etatOperation = new Label("");
 
     public CalculatriceSoldeDialog(final Window proprietaire, final BigDecimal soldeInitial) {
         setTitle("Calculatrice solde (+/-)");
@@ -74,6 +73,22 @@ public class CalculatriceSoldeDialog extends Stage {
         final Scene scene = new Scene(racine, 270, 320);
         installerRaccourcisClavier(scene);
         setScene(scene);
+    }
+
+    private static Optional<BigDecimal> analyserMontant(final String brut) {
+        if (brut == null || brut.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            final String nettoye = brut.replaceAll("[\\s\\u00A0€$]", "").replace(',', '.').trim();
+            return Optional.of(new BigDecimal(nettoye).setScale(2, RoundingMode.HALF_UP));
+        } catch (final NumberFormatException _) {
+            return Optional.empty();
+        }
+    }
+
+    private static String formater(final BigDecimal montant) {
+        return String.format(Locale.ROOT, "%.2f", montant.setScale(2, RoundingMode.HALF_UP));
     }
 
     private GridPane construireClavier() {
@@ -243,21 +258,5 @@ public class CalculatriceSoldeDialog extends Stage {
         final ClipboardContent contenu = new ClipboardContent();
         contenu.putString(formater(lireAffichage()));
         Clipboard.getSystemClipboard().setContent(contenu);
-    }
-
-    private static Optional<BigDecimal> analyserMontant(final String brut) {
-        if (brut == null || brut.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            final String nettoye = brut.replaceAll("[\\s\\u00A0€$]", "").replace(',', '.').trim();
-            return Optional.of(new BigDecimal(nettoye).setScale(2, RoundingMode.HALF_UP));
-        } catch (final NumberFormatException _) {
-            return Optional.empty();
-        }
-    }
-
-    private static String formater(final BigDecimal montant) {
-        return String.format(Locale.ROOT, "%.2f", montant.setScale(2, RoundingMode.HALF_UP));
     }
 }
