@@ -32,39 +32,39 @@ public class VirementService {
         final Operation first = operationsOriginaux.getFirst();
         final Operation second = operationsOriginaux.getLast();
         if (first.typeTransaction().equals(TypeTransaction.DEPENSE)) {
-            return new VirementAffichage(first.transforme(first.debut()), second.id_compte());
+            return new VirementAffichage(first.transforme(first.debut()), second.idCompte());
         } else {
-            return new VirementAffichage(second.transforme(first.debut()), first.id_compte());
+            return new VirementAffichage(second.transforme(first.debut()), first.idCompte());
         }
     }
 
     @Transactional
     public Operation creerVirement(final OperationAffichage creation, final long idCompteCible) {
-        if (creation.id_compte() == idCompteCible) {
+        if (creation.idCompte() == idCompteCible) {
             throw new IllegalArgumentException(
                     "Le compte source ne peut pas être le même que le " + "compte cible");
         }
         final Operation source = creation.transformeOperation();
         final Operation destination =
-                new Operation(ID_EMPTY, idCompteCible, source.id_nature(), source.label(),
+                new Operation(ID_EMPTY, idCompteCible, source.idNature(), source.label(),
                         source.montant(), source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
                         TypeTransaction.RECETTE : TypeTransaction.DEPENSE, source.typeFrequence(),
                         source.frequence(), source.debut(), source.fin(), source.virement());
         final Operation sourceFinale = jfxMetierInterface.creerOperation(source);
         final Operation destinationFinale = jfxMetierInterface.creerOperation(destination);
-        jfxMetierInterface.supprimerPerequationsOuInterets(sourceFinale.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(sourceFinale.idCompte(),
                 sourceFinale.debut().plusDays(1));
-        jfxMetierInterface.supprimerPerequationsOuInterets(destinationFinale.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(destinationFinale.idCompte(),
                 destinationFinale.debut().plusDays(1));
-        calculDeltaAjustement.invalideDeltaCompte(sourceFinale.id_compte(), sourceFinale.debut());
-        calculDeltaAjustement.invalideDeltaCompte(destinationFinale.id_compte(),
+        calculDeltaAjustement.invalideDeltaCompte(sourceFinale.idCompte(), sourceFinale.debut());
+        calculDeltaAjustement.invalideDeltaCompte(destinationFinale.idCompte(),
                 destinationFinale.debut());
         return sourceFinale;
     }
 
     @Transactional
     public Operation modifierVirement(final OperationAffichage modifie, final long idCompteCible) {
-        if (modifie.id_compte() == idCompteCible) {
+        if (modifie.idCompte() == idCompteCible) {
             throw new IllegalArgumentException(
                     "Le compte source ne peut pas être le même que le " + "compte cible");
         }
@@ -78,24 +78,24 @@ public class VirementService {
         final long idAncien = first.id() == modifie.id() ? second.id() : first.id();
         final Operation source = modifie.transformeOperation();
         final Operation destination =
-                new Operation(idAncien, idCompteCible, source.id_nature(), source.label(),
+                new Operation(idAncien, idCompteCible, source.idNature(), source.label(),
                         source.montant(), source.typeTransaction().equals(TypeTransaction.DEPENSE) ?
                         TypeTransaction.RECETTE : TypeTransaction.DEPENSE, source.typeFrequence(),
                         source.frequence(), source.debut(), source.fin(), source.virement());
         jfxMetierInterface.mettreAJourOperation(source);
         jfxMetierInterface.mettreAJourOperation(destination);
-        jfxMetierInterface.supprimerPerequationsOuInterets(source.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(source.idCompte(),
                 source.debut().plusDays(1));
-        jfxMetierInterface.supprimerPerequationsOuInterets(destination.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(destination.idCompte(),
                 destination.debut().plusDays(1));
-        jfxMetierInterface.supprimerPerequationsOuInterets(first.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(first.idCompte(),
                 first.debut().plusDays(1));
-        jfxMetierInterface.supprimerPerequationsOuInterets(second.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(second.idCompte(),
                 second.debut().plusDays(1));
-        calculDeltaAjustement.invalideDeltaCompte(source.id_compte(), source.debut());
-        calculDeltaAjustement.invalideDeltaCompte(destination.id_compte(), destination.debut());
-        calculDeltaAjustement.invalideDeltaCompte(first.id_compte(), first.debut());
-        calculDeltaAjustement.invalideDeltaCompte(second.id_compte(), second.debut());
+        calculDeltaAjustement.invalideDeltaCompte(source.idCompte(), source.debut());
+        calculDeltaAjustement.invalideDeltaCompte(destination.idCompte(), destination.debut());
+        calculDeltaAjustement.invalideDeltaCompte(first.idCompte(), first.debut());
+        calculDeltaAjustement.invalideDeltaCompte(second.idCompte(), second.debut());
         return source;
     }
 
@@ -110,11 +110,11 @@ public class VirementService {
         final Operation second = operationsOriginaux.getLast();
         jfxMetierInterface.supprimerOperation(first.id());
         jfxMetierInterface.supprimerOperation(second.id());
-        jfxMetierInterface.supprimerPerequationsOuInterets(first.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(first.idCompte(),
                 first.debut().plusDays(1));
-        jfxMetierInterface.supprimerPerequationsOuInterets(second.id_compte(),
+        jfxMetierInterface.supprimerPerequationsOuInterets(second.idCompte(),
                 second.debut().plusDays(1));
-        calculDeltaAjustement.invalideDeltaCompte(first.id_compte(), first.debut());
-        calculDeltaAjustement.invalideDeltaCompte(second.id_compte(), second.debut());
+        calculDeltaAjustement.invalideDeltaCompte(first.idCompte(), first.debut());
+        calculDeltaAjustement.invalideDeltaCompte(second.idCompte(), second.debut());
     }
 }

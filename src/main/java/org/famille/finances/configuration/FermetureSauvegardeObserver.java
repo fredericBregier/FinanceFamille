@@ -12,12 +12,9 @@ import java.nio.file.Path;
 public class FermetureSauvegardeObserver {
 
     private final ServiceSauvegardeH2 serviceSauvegardeH2;
-    private final ConfigurationFinancesService configurationFinancesService;
 
-    public FermetureSauvegardeObserver(final ServiceSauvegardeH2 serviceSauvegardeH2,
-                                       final ConfigurationFinancesService configurationFinancesService) {
+    public FermetureSauvegardeObserver(final ServiceSauvegardeH2 serviceSauvegardeH2) {
         this.serviceSauvegardeH2 = serviceSauvegardeH2;
-        this.configurationFinancesService = configurationFinancesService;
     }
 
     void onShutdown(@Observes final ShutdownEvent event) {

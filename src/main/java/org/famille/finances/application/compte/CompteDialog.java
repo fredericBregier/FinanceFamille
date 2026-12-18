@@ -65,12 +65,12 @@ public class CompteDialog extends Dialog<Compte> {
         typeComboBox.getItems().addAll(TypeCompte.values());
         if (isEditMode) {
             nameField.setText(compte.nom());
-            balanceField.setText(String.valueOf(compte.balance_initial()));
+            balanceField.setText(String.valueOf(compte.balanceInitial()));
             typeComboBox.setValue(compte.type());
             compteDatePicker.setPromptText("Date ouverture");
             compteDatePicker.setValue(compte.dateDebut());
-            if (compte.taux_interets() != null) {
-                tauxParDate.putAll(compte.taux_interets());
+            if (compte.tauxInterets() != null) {
+                tauxParDate.putAll(compte.tauxInterets());
             }
         } else {
             nameField.setPromptText("Ex : Compte Courant Boursorama");

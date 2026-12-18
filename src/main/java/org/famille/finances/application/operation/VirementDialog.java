@@ -54,7 +54,7 @@ public class VirementDialog extends Dialog<VirementAffichage> {
                 operationToEdit != null ? operationToEdit.operationAffichage().id() : null;
         existingUUID =
                 operationToEdit != null ? operationToEdit.operationAffichage().virement() : null;
-        final long cibleId = operationToEdit != null ? operationToEdit.id_compte_cible() : compteId;
+        final long cibleId = operationToEdit != null ? operationToEdit.idCompteCible() : compteId;
 
         if (ownerStage != null) {
             initOwner(ownerStage);
@@ -120,7 +120,7 @@ public class VirementDialog extends Dialog<VirementAffichage> {
             montantField.setText(String.valueOf(operationToEdit.operationAffichage().montant()));
             frequenceComboBox.setValue(operationToEdit.operationAffichage().typeFrequence());
             accountComboBox.setValue(comptes.stream()
-                    .filter(a -> a.id() == operationToEdit.operationAffichage().id_compte())
+                    .filter(a -> a.id() == operationToEdit.operationAffichage().idCompte())
                     .findFirst().orElse(comptes.getFirst()));
             compteCibleComboBox.setValue(comptes.stream().filter(a -> a.id() == cibleId).findFirst()
                     .orElse(comptes.getFirst()));

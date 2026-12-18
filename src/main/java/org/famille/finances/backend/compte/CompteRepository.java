@@ -48,11 +48,11 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
     public void updateCompte(final Compte compte) {
         final CompteEntity compteEntity =
                 findByIdOptional(compte.id()).orElseThrow().setNom(compte.nom())
-                        .setBalanceInitial(compte.balance_initial())
+                        .setBalanceInitial(compte.balanceInitial())
                         .setDateDebut(compte.dateDebut()).setType(compte.type());
         tauxRepository.deleteTauxInterets(compte.id());
         persist(compteEntity);
-        for (final TauxInteret taux : compte.taux_interets().values()) {
+        for (final TauxInteret taux : compte.tauxInterets().values()) {
             tauxRepository.creerTauxInterets(compte.id(), taux.dateTaux(), taux.taux());
         }
     }
@@ -60,17 +60,16 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
     @Transactional
     public Compte creerCompte(final Compte compte) {
         final CompteEntity compteEntity = new CompteEntity();
-        compteEntity.setNom(compte.nom()).setBalanceInitial(compte.balance_initial())
+        compteEntity.setNom(compte.nom()).setBalanceInitial(compte.balanceInitial())
                 .setDateDebut(compte.dateDebut()).setType(compte.type());
         persist(compteEntity);
         tauxRepository.deleteTauxInterets(compteEntity.getId());
         final TreeMap<LocalDate, TauxInteret> tauxTree = new TreeMap<>();
-        for (final TauxInteret taux : compte.taux_interets().values()) {
+        for (final TauxInteret taux : compte.tauxInterets().values()) {
             final TauxInteret tauxInteret =
                     tauxRepository.creerTauxInterets(compteEntity.getId(), taux.dateTaux(),
                             taux.taux());
-            tauxTree.put(taux.dateTaux(), new TauxInteret(tauxInteret.id(), tauxInteret.idCompte(),
-                    tauxInteret.dateTaux(), tauxInteret.taux()));
+            tauxTree.put(taux.dateTaux(), tauxInteret);
         }
 
         return new Compte(compteEntity.getId(), compteEntity.getNom(),

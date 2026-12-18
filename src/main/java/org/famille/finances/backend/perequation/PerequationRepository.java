@@ -16,19 +16,19 @@ import java.util.Optional;
 public class PerequationRepository implements PanacheRepository<PerequationEntity> {
 
     @Transactional
-    public void effacerPerequationsOuInterets(final long id_compte, final LocalDate debut) {
-        delete("date >= ?1 AND idCompte = ?2 and isAutomatique = true", debut, id_compte);
+    public void effacerPerequationsOuInterets(final long idCompte, final LocalDate debut) {
+        delete("date >= ?1 AND idCompte = ?2 and isAutomatique = true", debut, idCompte);
     }
 
     @Transactional
-    public void effacerInterets(final long id_compte, final LocalDate debut) {
+    public void effacerInterets(final long idCompte, final LocalDate debut) {
         delete("date >= ?1 AND idCompte = ?2 and type = ?3 and isAutomatique = true", debut,
-                id_compte, TypeTransaction.INTERET);
+                idCompte, TypeTransaction.INTERET);
     }
 
     @Transactional
-    public void effacerPerequationsOuInterets(final long id_compte) {
-        delete("idCompte = ?", id_compte);
+    public void effacerPerequationsOuInterets(final long idCompte) {
+        delete("idCompte = ?", idCompte);
     }
 
     @Transactional
@@ -39,8 +39,8 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
     @Transactional
     public void updatePerequationOuInteret(final Perequation perequation) {
         final PerequationEntity perequationEntity = findByIdOptional(perequation.id()).orElseThrow()
-                .setIdCompte(perequation.id_compte()).setDate(perequation.date())
-                .setMontantReel(perequation.montant_reel()).setLibelle(perequation.libelle())
+                .setIdCompte(perequation.idCompte()).setDate(perequation.date())
+                .setMontantReel(perequation.montantReel()).setLibelle(perequation.libelle())
                 .setType(perequation.type()).setAutomatique(perequation.isAutomatique());
         persist(perequationEntity);
     }
@@ -48,8 +48,8 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
     @Transactional
     public Perequation ajouterPerequationOuInteret(final Perequation perequation) {
         final PerequationEntity perequationEntity = new PerequationEntity();
-        perequationEntity.setIdCompte(perequation.id_compte()).setDate(perequation.date())
-                .setMontantReel(perequation.montant_reel()).setLibelle(perequation.libelle())
+        perequationEntity.setIdCompte(perequation.idCompte()).setDate(perequation.date())
+                .setMontantReel(perequation.montantReel()).setLibelle(perequation.libelle())
                 .setAutomatique(perequation.isAutomatique()).setType(perequation.type());
         persist(perequationEntity);
         return new Perequation(perequationEntity.getId(), perequationEntity.getIdCompte(),

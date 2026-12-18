@@ -71,7 +71,7 @@ public class ServiceProjection {
             for (final Perequation p : perequations) {
                 final YearMonth mois = YearMonth.from(p.date());
                 resultats.add(new PointProjectionMensuel(compte.id(), compte.nom(), mois,
-                        p.montant_reel()));
+                        p.montantReel()));
             }
         }
         return resultats;

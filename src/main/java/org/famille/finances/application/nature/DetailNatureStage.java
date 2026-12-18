@@ -125,7 +125,7 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
             final TableColumn<OperationAffichage, ?> colFreq) {
         final TableColumn<OperationAffichage, Compte> colCompte = new TableColumn<>("Compte");
         colCompte.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(mapCompte.get(data.getValue().id_compte())));
+                data -> new ReadOnlyObjectWrapper<>(mapCompte.get(data.getValue().idCompte())));
         colCompte.setPrefWidth(PREF_WIDTH);
         colCompte.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -152,20 +152,20 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
     @Override
     protected OperationDialog createOperationDialog(final OperationAffichage operationToEdit,
                                                     final boolean duplicate) {
-        return new OperationDialog(this, comptes, natures, operationToEdit.id_compte(), idNature,
+        return new OperationDialog(this, comptes, natures, operationToEdit.idCompte(), idNature,
                 operationToEdit, duplicate, dateParDefautPourMoisCourant());
     }
 
     @Override
     protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
                                                   final boolean duplicate) {
-        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().id_compte(),
+        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().idCompte(),
                 operationToEdit, duplicate, dateParDefautPourMoisCourant());
     }
 
     @Override
     protected PerequationDialog createPerequationDialog(final Perequation perequation) {
-        return new PerequationDialog(this, perequation.id_compte(), perequation, comptes,
+        return new PerequationDialog(this, perequation.idCompte(), perequation, comptes,
                 dateParDefautPourMoisCourant());
     }
 

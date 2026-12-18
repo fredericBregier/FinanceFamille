@@ -27,7 +27,7 @@ public class NatureDialog extends Dialog<Nature> {
             initModality(Modality.APPLICATION_MODAL);
         }
         final boolean isEditMode = (nature != null);
-        setTitle(isEditMode ? "Modifier la id_nature" : "Nouvelle id_nature");
+        setTitle(isEditMode ? "Modifier la idNature" : "Nouvelle idNature");
         setHeaderText(isEditMode ? "Mise à jour d'une Nature." : "Renseignez la Nature.");
 
         // 1. Définition des boutons de validation

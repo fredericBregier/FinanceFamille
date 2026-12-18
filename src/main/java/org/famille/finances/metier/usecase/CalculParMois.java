@@ -52,7 +52,7 @@ public class CalculParMois {
         } else {
             final Perequation fakePerequation =
                     new Perequation(ID_EMPTY, compte.id(), compte.dateDebut(),
-                            compte.balance_initial(), PEREQUATION_FICTIF,
+                            compte.balanceInitial(), PEREQUATION_FICTIF,
                             TypeTransaction.PEREQUATION, true);
             dernierPerequation =
                     creerPerequationsRetourneLeDernier(compte, dateDebut, fakePerequation);
@@ -101,7 +101,7 @@ public class CalculParMois {
         // récupération de l'ensemble des opérations valides entre cet perequation et avant cette
         // date
         final LocalDate perequationDate = perequation.date();
-        BigDecimal balanceCompte = perequation.montant_reel();
+        BigDecimal balanceCompte = perequation.montantReel();
         balanceCompte =
                 genererListeOperationsMois(compte, perequationDate, dateLimite, balanceCompte,
                         null);
@@ -147,7 +147,7 @@ public class CalculParMois {
             balance =
                     appliquerLesOperations(curseur, operationAffichages, sortedOperations, balance);
         }
-        if (!compte.taux_interets().isEmpty()) {
+        if (!compte.tauxInterets().isEmpty()) {
             // Calcul des intérêts
             balance = calculDesInterets(compte, curseur, operationAffichages, balance);
         }
@@ -156,7 +156,7 @@ public class CalculParMois {
 
     BigDecimal transformePerequationEnOperation(final List<OperationAffichage> operationAffichages,
                                                 final Perequation perequationJourExistant) {
-        final BigDecimal balance = perequationJourExistant.montant_reel();
+        final BigDecimal balance = perequationJourExistant.montantReel();
         if (operationAffichages != null) {
             operationAffichages.add(perequationJourExistant.transformePerequation());
         }
@@ -218,15 +218,15 @@ public class CalculParMois {
                                                     final BigDecimal interets,
                                                     final boolean isValideInteret) {
         Perequation interetNouveau = null;
-        if (interetExistant != null && interetExistant.montant_reel().compareTo(interets) != 0) {
+        if (interetExistant != null && interetExistant.montantReel().compareTo(interets) != 0) {
             if (!isValideInteret) {
-                LOG.debugf("Interets invalide et différent %f %f", interetExistant.montant_reel(),
+                LOG.debugf("Interets invalide et différent %f %f", interetExistant.montantReel(),
                         interets);
                 jfxMetierInterface.supprimerInteretsEtPerequationsDuLendemain(compte.id(), curseur);
             } else {
-                LOG.debugf("Interets valide mais différent: %f %f", interetExistant.montant_reel(),
+                LOG.debugf("Interets valide mais différent: %f %f", interetExistant.montantReel(),
                         interets);
-                interetNouveau = new Perequation(interetExistant.id(), interetExistant.id_compte(),
+                interetNouveau = new Perequation(interetExistant.id(), interetExistant.idCompte(),
                         interetExistant.date(), interets, interetExistant.libelle(),
                         interetExistant.type(), interetExistant.isAutomatique());
                 jfxMetierInterface.mettreAJourPerequationOuInteret(interetNouveau);
@@ -248,7 +248,7 @@ public class CalculParMois {
         LOG.debugf("genererListeOperationsMois %d %s %s", idCompte, jourDuMois, perequationAvant);
         final Compte compte = getCompte(idCompte);
         final List<OperationAffichage> operationsMois = new ArrayList<>();
-        final BigDecimal balanceCompte = perequationAvant.montant_reel();
+        final BigDecimal balanceCompte = perequationAvant.montantReel();
         final LocalDate jourSolde = perequationAvant.date();
         final OperationAffichage soldeDebutMois =
                 new OperationAffichage(PEREQUATION_SOLDE_AVANT_DATE, idCompte,

@@ -153,7 +153,7 @@ public class JfxMetierInterface {
         } else {
             mettreAJourOperation(updatedOperation.transformeOperation());
         }
-        supprimerPerequationsOuInterets(updatedOperation.id_compte(),
+        supprimerPerequationsOuInterets(updatedOperation.idCompte(),
                 updatedOperation.debut().plusDays(1));
         return finalOp;
     }
@@ -185,7 +185,7 @@ public class JfxMetierInterface {
         } else {
             mettreAJourPerequationOuInteret(updatedOperation);
         }
-        supprimerPerequationsOuInterets(updatedOperation.id_compte(),
+        supprimerPerequationsOuInterets(updatedOperation.idCompte(),
                 updatedOperation.date().plusDays(1));
         return finalOp;
     }
@@ -194,14 +194,14 @@ public class JfxMetierInterface {
         LOG.debugf("creerPerequationOuInteret %s", perequation);
         final Perequation perequation1 =
                 perequationRepository.ajouterPerequationOuInteret(perequation);
-        supprimerPerequationsOuInterets(perequation.id_compte(), perequation.date().plusDays(1));
+        supprimerPerequationsOuInterets(perequation.idCompte(), perequation.date().plusDays(1));
         return perequation1;
     }
 
     public void mettreAJourPerequationOuInteret(final Perequation perequation) {
         LOG.debugf("mettreAJourPerequationOuInteret %s", perequation);
         perequationRepository.updatePerequationOuInteret(perequation);
-        supprimerPerequationsOuInterets(perequation.id_compte(), perequation.date().plusDays(1));
+        supprimerPerequationsOuInterets(perequation.idCompte(), perequation.date().plusDays(1));
     }
 
     public List<Perequation> listerPerequationsPourCompte(final long idCompte,
@@ -232,7 +232,7 @@ public class JfxMetierInterface {
     }
 
     public void supprimerOperationsRecurrentes(final OperationAffichage operationToDelete) {
-        supprimerInteretsEtPerequationsDuLendemain(operationToDelete.id_compte(),
+        supprimerInteretsEtPerequationsDuLendemain(operationToDelete.idCompte(),
                 operationToDelete.debut());
         supprimerOperation(operationToDelete.id());
     }

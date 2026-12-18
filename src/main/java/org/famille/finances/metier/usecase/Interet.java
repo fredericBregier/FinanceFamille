@@ -21,8 +21,8 @@ public class Interet {
         return calculerInteretsQuinzaine(enCours, taux);
     }
 
-    public static BigDecimal calculerInteretsQuinzaine(final BigDecimal soldeQuinzaine,
-                                                       final BigDecimal tauxAnnuelPourcent) {
+    BigDecimal calculerInteretsQuinzaine(final BigDecimal soldeQuinzaine,
+                                         final BigDecimal tauxAnnuelPourcent) {
         if (soldeQuinzaine == null || tauxAnnuelPourcent == null) {
             return BigDecimal.ZERO.setScale(GestionEuros.SCALE_EUROS, GestionEuros.ROUNDING);
         }

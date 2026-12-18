@@ -56,7 +56,7 @@ class PerequationTest {
 
     @Test
     void testId_compte() {
-        assertThat(perequationUnderTest.id_compte()).isEqualTo(0L);
+        assertThat(perequationUnderTest.idCompte()).isEqualTo(0L);
     }
 
     @Test
@@ -66,7 +66,7 @@ class PerequationTest {
 
     @Test
     void testMontant_reel() {
-        assertThat(perequationUnderTest.montant_reel()).isEqualTo(new BigDecimal("0.00"));
+        assertThat(perequationUnderTest.montantReel()).isEqualTo(new BigDecimal("0.00"));
     }
 
     @Test

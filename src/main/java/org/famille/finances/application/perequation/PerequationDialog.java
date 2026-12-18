@@ -76,9 +76,9 @@ public class PerequationDialog extends Dialog<Perequation> {
         if (existant != null) {
             datePicker.setValue(existant.date());
             labelField.setText(existant.libelle());
-            montantField.setText(String.valueOf(existant.montant_reel()));
+            montantField.setText(String.valueOf(existant.montantReel()));
             accountComboBox.setValue(
-                    comptes.stream().filter(a -> a.id() == existant.id_compte()).findFirst()
+                    comptes.stream().filter(a -> a.id() == existant.idCompte()).findFirst()
                             .orElse(comptes.getFirst()));
         } else {
             datePicker.setValue(jourActuel);

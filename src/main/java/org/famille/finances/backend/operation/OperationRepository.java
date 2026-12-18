@@ -67,7 +67,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
     @Transactional
     public List<Operation> recupererOperationsADate(final long idCompte, final LocalDate date) {
         /*
-         * operation: id_compte == idCompte
+         * operation: idCompte == idCompte
          * - UNIQUE : date == debut
          * - Autre :
          *    - debut et fin valides (non null) : not (debut > date ou fin <
@@ -95,7 +95,7 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
     @Transactional
     public Operation creerOperation(final Operation operation) {
         final OperationEntity operationEntity = new OperationEntity();
-        operationEntity.setIdCompte(operation.id_compte()).setIdNature(operation.id_nature())
+        operationEntity.setIdCompte(operation.idCompte()).setIdNature(operation.idNature())
                 .setLabel(operation.label()).setMontant(operation.montant())
                 .setTypeTransaction(operation.typeTransaction())
                 .setTypeFrequence(operation.typeFrequence()).setFrequence(operation.frequence())
@@ -113,8 +113,8 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
     @Transactional
     public void updateOperation(final Operation operation) {
         final OperationEntity operationEntity =
-                findByIdOptional(operation.id()).orElseThrow().setIdCompte(operation.id_compte())
-                        .setIdNature(operation.id_nature()).setLabel(operation.label())
+                findByIdOptional(operation.id()).orElseThrow().setIdCompte(operation.idCompte())
+                        .setIdNature(operation.idNature()).setLabel(operation.label())
                         .setMontant(operation.montant())
                         .setTypeTransaction(operation.typeTransaction())
                         .setTypeFrequence(operation.typeFrequence())

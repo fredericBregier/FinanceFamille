@@ -345,7 +345,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 } else {
                     operationsMoisEnCours.remove(operationToDelete);
                 }
-                calculDeltaAjustement.invalideDeltaCompte(operationToDelete.id_compte(),
+                calculDeltaAjustement.invalideDeltaCompte(operationToDelete.idCompte(),
                         operationToDelete.date());
                 chargerOperations();
             }
@@ -376,7 +376,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 } else {
                     operationsMoisEnCours.remove(operationToDelete);
                 }
-                calculDeltaAjustement.invalideDeltaCompte(operationToDelete.id_compte(),
+                calculDeltaAjustement.invalideDeltaCompte(operationToDelete.idCompte(),
                         operationToDelete.date());
                 chargerOperations();
             }
@@ -398,7 +398,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
             jfxMetierInterface.supprimerPerequationOuInteret(operationToDelete.id());
         }
         // Suppression des Perequations et Interets à compter de cette date
-        jfxMetierInterface.supprimerInteretsEtPerequationsDuLendemain(operationToDelete.id_compte(),
+        jfxMetierInterface.supprimerInteretsEtPerequationsDuLendemain(operationToDelete.idCompte(),
                 operationToDelete.debut());
         return false;
     }
@@ -521,7 +521,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                         operationsMoisEnCours.add(updatedOperation);
                     }
                 }
-                calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
+                calculDeltaAjustement.invalideDeltaCompte(updatedOperation.idCompte(),
                         updatedOperation.date());
                 // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
                 // l'affichage
@@ -547,12 +547,12 @@ public abstract class AbstractDetailOperationStage extends Stage {
             if (operationToEdit == null || duplicate) {
                 final Operation operation =
                         virementService.creerVirement(updatedVirement.operationAffichage(),
-                                updatedVirement.id_compte_cible());
+                                updatedVirement.idCompteCible());
                 finalOp = operation.transforme(updatedVirement.operationAffichage().date());
             } else {
                 final Operation operation =
                         virementService.modifierVirement(updatedVirement.operationAffichage(),
-                                updatedVirement.id_compte_cible());
+                                updatedVirement.idCompteCible());
                 finalOp = operation.transforme(updatedVirement.operationAffichage().date());
             }
 
@@ -607,7 +607,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                     operationsMoisEnCours.add(updated);
                 }
             }
-            calculDeltaAjustement.invalideDeltaCompte(updatedOperation.id_compte(),
+            calculDeltaAjustement.invalideDeltaCompte(updatedOperation.idCompte(),
                     updatedOperation.date());
             // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
             // l'affichage

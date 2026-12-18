@@ -122,7 +122,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
 
         // 💡 Via repository :
         final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
-        initialBalance = perequation.montant_reel();
+        initialBalance = perequation.montantReel();
         final List<OperationAffichage> operationAffichages =
                 calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
 
@@ -139,7 +139,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
             final TableColumn<OperationAffichage, ?> colFreq) {
         final TableColumn<OperationAffichage, Nature> colNature = new TableColumn<>("Nature");
         colNature.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(mapNature.get(data.getValue().id_nature())));
+                data -> new ReadOnlyObjectWrapper<>(mapNature.get(data.getValue().idNature())));
         colNature.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(final Nature item, final boolean empty) {
@@ -247,7 +247,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
             // 2. Ajout dans la liste observable
             operationsMoisEnCours.add(perequation.transformePerequation());
             // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour l'affichage
-            calculDeltaAjustement.invalideDeltaCompte(newAdjustment.id_compte(),
+            calculDeltaAjustement.invalideDeltaCompte(newAdjustment.idCompte(),
                     newAdjustment.date());
             chargerOperations();
         });

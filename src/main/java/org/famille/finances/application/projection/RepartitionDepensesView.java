@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -345,8 +346,25 @@ public class RepartitionDepensesView extends BorderPane {
 
     @Shutdown
     public void fermer() {
-        if (tacheEnCours != null && tacheEnCours.isRunning()) {
-            tacheEnCours.cancel(false);
+        final Task<?> tache = this.tacheEnCours;
+        if (tache == null) {
+            return;
+        }
+
+        final Runnable annulation = () -> {
+            if (tache.isRunning()) {
+                tache.cancel(false);
+            }
+        };
+
+        if (Platform.isFxApplicationThread()) {
+            annulation.run();
+        } else {
+            try {
+                Platform.runLater(annulation);
+            } catch (IllegalStateException _) {
+                // Toolkit JavaFX déjà arrêté pendant le shutdown
+            }
         }
         executor.shutdownNow();
     }

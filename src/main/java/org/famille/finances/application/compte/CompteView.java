@@ -117,7 +117,7 @@ public class CompteView {
     private TableColumn<Compte, BigDecimal> createColAmountInitial() {
         final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Solde Initial (€)");
         colAmount.setCellValueFactory(
-                data -> new ReadOnlyObjectWrapper<>(data.getValue().balance_initial()));
+                data -> new ReadOnlyObjectWrapper<>(data.getValue().balanceInitial()));
         colAmount.setPrefWidth(PREF_WIDTH_COL);
         colAmount.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -138,7 +138,7 @@ public class CompteView {
         final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Solde (€)");
         colAmount.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(
                 calculParMois.dernierPerequation(LocalDate.now(Clock.systemDefaultZone()),
-                        data.getValue().id()).montant_reel()));
+                        data.getValue().id()).montantReel()));
         colAmount.setPrefWidth(PREF_WIDTH_COL);
         colAmount.setCellFactory(column -> new TableCell<>() {
             @Override

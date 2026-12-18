@@ -114,20 +114,12 @@ public class StatistiquesDepensesNatureService {
     private String resoudreLibelleNature(final OperationAffichage op,
                                          final Map<Long, String> libellesNatures) {
         if (libellesNatures != null) {
-            final String libelle = libellesNatures.get(op.id_nature());
+            final String libelle = libellesNatures.get(op.idNature());
             if (libelle != null && !libelle.isBlank()) {
                 return libelle;
             }
         }
         return LIBELLE_SANS_NATURE;
-    }
-
-    /**
-     * Invalide tout le cache (à appeler au même endroit que l'invalidation globale des
-     * projections).
-     */
-    public void invaliderToutLeCache() {
-        cache.clear();
     }
 
     /**

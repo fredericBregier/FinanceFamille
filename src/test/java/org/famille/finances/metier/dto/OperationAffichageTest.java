@@ -54,12 +54,12 @@ class OperationAffichageTest {
 
     @Test
     void testId_compte() {
-        assertThat(operationAffichageUnderTest.id_compte()).isEqualTo(0L);
+        assertThat(operationAffichageUnderTest.idCompte()).isEqualTo(0L);
     }
 
     @Test
     void testId_nature() {
-        assertThat(operationAffichageUnderTest.id_nature()).isEqualTo(0L);
+        assertThat(operationAffichageUnderTest.idNature()).isEqualTo(0L);
     }
 
     @Test

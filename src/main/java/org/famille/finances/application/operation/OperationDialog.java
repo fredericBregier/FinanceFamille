@@ -118,10 +118,10 @@ public class OperationDialog extends Dialog<OperationAffichage> {
             typeComboBox.setValue(operationToEdit.typeTransaction());
             frequenceComboBox.setValue(operationToEdit.typeFrequence());
             natureComboBox.setValue(
-                    natures.stream().filter(o -> o.id() == operationToEdit.id_nature()).findFirst()
+                    natures.stream().filter(o -> o.id() == operationToEdit.idNature()).findFirst()
                             .orElse(natures.getFirst()));
             accountComboBox.setValue(
-                    comptes.stream().filter(a -> a.id() == operationToEdit.id_compte()).findFirst()
+                    comptes.stream().filter(a -> a.id() == operationToEdit.idCompte()).findFirst()
                             .orElse(comptes.getFirst()));
         } else {
             datePicker.setValue(jourActuel);
