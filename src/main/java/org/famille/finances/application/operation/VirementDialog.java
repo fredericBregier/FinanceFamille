@@ -1,5 +1,7 @@
 package org.famille.finances.application.operation;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar;
@@ -153,11 +155,37 @@ public class VirementDialog extends Dialog<VirementAffichage> {
         getDialogPane().setContent(grid);
 
         // Validation dynamique : désactive le bouton si le montant ou le libellé est vide
-        final Node saveButton = getDialogPane().lookupButton(saveButtonType);
-        saveButton.disableProperty().bind(labelField.textProperty().isEmpty()
-                .or(montantField.textProperty().isEmpty()));
+        creerButtonOk(saveButtonType);
 
         gererLesInteractions(duplication, saveButtonType);
+    }
+
+    private void creerButtonOk(final ButtonType saveButtonType) {
+        final Node saveButton = getDialogPane().lookupButton(saveButtonType);
+        final BooleanBinding formInvalid = Bindings.createBooleanBinding(() -> {
+                    final String libelle = labelField.getText();
+                    if (libelle == null || libelle.trim().isEmpty()) {
+                        return true;
+                    }
+                    final String montantTxt = montantField.getText();
+                    if (montantTxt == null || montantTxt.trim().isEmpty()) {
+                        return true;
+                    }
+                    try {
+                        final BigDecimal montant =
+                                GestionEuros.depuisDoubleString(montantTxt.trim());
+                        if (montant.compareTo(BigDecimal.ZERO) <= 0) {
+                            return true;
+                        }
+                    } catch (NumberFormatException _) {
+                        return true;
+                    }
+                    return accountComboBox.getValue() == null || compteCibleComboBox.getValue() == null ||
+                            datePicker.getValue() == null;
+                }, labelField.textProperty(), montantField.textProperty(),
+                accountComboBox.valueProperty(),
+                compteCibleComboBox.valueProperty(), datePicker.valueProperty());
+        saveButton.disableProperty().bind(formInvalid);
     }
 
     private void gererLesInteractions(final boolean duplication, final ButtonType saveButtonType) {
