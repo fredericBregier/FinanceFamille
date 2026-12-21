@@ -1,5 +1,6 @@
 package org.famille.finances.application.compte;
 
+import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -136,9 +137,19 @@ public class CompteView {
 
     private TableColumn<Compte, BigDecimal> createColAmount() {
         final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Solde (€)");
-        colAmount.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(
-                calculParMois.dernierPerequation(LocalDate.now(Clock.systemDefaultZone()),
-                        data.getValue().id()).montantReel()));
+        colAmount.setCellValueFactory(data -> {
+            BigDecimal solde = BigDecimal.ZERO;
+            try {
+                solde = calculParMois.dernierPerequation(
+                        LocalDate.now(Clock.systemDefaultZone()),
+                        data.getValue().id()
+                ).montantReel();
+            } catch (final RuntimeException ex) {
+                Log.warnf(ex, "Impossible de calculer le solde pour le compte %d",
+                        data.getValue().id());
+            }
+            return new ReadOnlyObjectWrapper<>(solde);
+        });
         colAmount.setPrefWidth(PREF_WIDTH_COL);
         colAmount.setCellFactory(column -> new TableCell<>() {
             @Override

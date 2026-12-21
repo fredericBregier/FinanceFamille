@@ -28,6 +28,8 @@ import org.famille.finances.application.projection.ProjectionsView;
 import org.famille.finances.application.projection.RepartitionDepensesView;
 import org.famille.finances.application.transverse.CalculatriceSoldeDialog;
 import org.famille.finances.application.transverse.OutilsJfx;
+import org.famille.finances.backend.ExportJsonService;
+import org.famille.finances.backend.ImportJsonService;
 import org.famille.finances.backend.ServiceSauvegardeH2;
 import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.configuration.FinancesConfig;
@@ -35,6 +37,8 @@ import org.famille.finances.configuration.RedemarrageApplicationService;
 import org.famille.finances.configuration.SauvegardeConfigurationService;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 @ApplicationScoped
@@ -65,6 +69,8 @@ public class MainApp {
     private final SauvegardeConfigurationService sauvegardeConfigurationService;
     private final RedemarrageApplicationService redemarrageApplicationService;
     private final FinancesConfig financesConfig;
+    private final ExportJsonService exportJsonService;
+    private final ImportJsonService importJsonService;
 
     private CalculatriceSoldeDialog calculatriceDialog;
 
@@ -75,7 +81,8 @@ public class MainApp {
                    final ConfigurationFinancesService configurationFinancesService,
                    final SauvegardeConfigurationService sauvegardeConfigurationService,
                    final RedemarrageApplicationService redemarrageApplicationService,
-                   final FinancesConfig financesConfig) {
+                   final FinancesConfig financesConfig, final ExportJsonService exportJsonService,
+                   final ImportJsonService importJsonService) {
         this.compteView = compteView;
         this.projectionsView = projectionsView;
         this.natureView = natureView;
@@ -85,6 +92,8 @@ public class MainApp {
         this.sauvegardeConfigurationService = sauvegardeConfigurationService;
         this.redemarrageApplicationService = redemarrageApplicationService;
         this.financesConfig = financesConfig;
+        this.exportJsonService = exportJsonService;
+        this.importJsonService = importJsonService;
     }
 
     void onPostStartup(@Observes final FxPostStartupEvent event) {
@@ -101,7 +110,6 @@ public class MainApp {
         sidebar.setPadding(new Insets(OutilsJfx.TOP_RIGHT_BOTTOM_LEFT));
         sidebar.setPrefWidth(
                 OutilsJfx.PREF_WIDTH); // Ajuste selon tes préférences (ex: 200 à 250px)
-
 
         sidebar.getStylesheets()
                 .add("data:text/css;charset=utf-8," + INLINE_CSS.replace("\n", " "));
@@ -128,6 +136,8 @@ public class MainApp {
         final Button btnQuitter = createMenuButton("Quitter");
         final Button btnChangerConfiguration = createMenuButton("Changer Configuration");
         final Button btnCalculatrice = createMenuButton("🧮 Calculatrice (+/-)");
+        final Button btnExportJson = createMenuButton("Exporter JSON");
+        final Button btnImportJson = createMenuButton("Importer JSON");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -141,8 +151,8 @@ public class MainApp {
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
                         btnNavRepartition, new Separator(), new Label("Actions"), btnNouveauCompte,
                         btnNouveauNature, btnCalculatrice, new Separator(), btnZipComptes,
-                        btnSauvegarderComptes, btnRestaurerComptes, new Separator(),
-                        btnChangerConfiguration, btnQuitter);
+                        btnSauvegarderComptes, btnRestaurerComptes, btnExportJson, btnImportJson,
+                        new Separator(), btnChangerConfiguration, btnQuitter);
         root.setLeft(sidebar);
 
         // --- 3. Instanciation des différentes vues ---
@@ -185,6 +195,8 @@ public class MainApp {
         btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
         btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
         btnCalculatrice.setOnAction(e -> ouvrirCalculatrice(primaryStage));
+        btnExportJson.setOnAction(e -> ouvrirPopupExportJson(primaryStage));
+        btnImportJson.setOnAction(e -> ouvrirPopupImportJson(primaryStage, btnImportJson));
 
         // --- 5. Configuration de la fenêtre principale (Stage) ---
         final Scene scene = new Scene(root, OutilsJfx.WINDOWS_WIDTH, OutilsJfx.WINDOWS_HEIGHT);
@@ -369,6 +381,114 @@ public class MainApp {
         calculatriceDialog.toFront();
     }
 
+    private void ouvrirPopupExportJson(final Stage owner) {
+        final FileChooser chooser = new FileChooser();
+        chooser.setTitle("Exporter le budget en JSON");
+        final String stamp = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        chooser.setInitialFileName("budget-quarkus-" + stamp + ".json");
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));
+
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
+        if (dossierDefaut != null && dossierDefaut.toFile().isDirectory()) {
+            chooser.setInitialDirectory(dossierDefaut.toFile());
+        }
+
+        final File choisi = chooser.showSaveDialog(owner);
+        if (choisi == null) {
+            return;
+        }
+
+        final Task<Path> tache = new Task<>() {
+            @Override
+            protected Path call() throws Exception {
+                final Path cible = choisi.toPath().toString().endsWith(".json")
+                        ? choisi.toPath()
+                        : Path.of(choisi.toPath() + ".json");
+                return exportJsonService.exportToFile(cible);
+            }
+        };
+        tache.setOnSucceeded(ev -> {
+            final Path out = tache.getValue();
+            long taille = 0L;
+            try {
+                taille = Files.size(out);
+            } catch (final IOException ignored) {
+            }
+            afficherAlert(
+                    Alert.AlertType.INFORMATION,
+                    "Export JSON",
+                    "Export terminé :\n" + out + "\nTaille : " + taille + " octets"
+            );
+        });
+        tache.setOnFailed(ev -> afficherAlert(
+                Alert.AlertType.ERROR,
+                "Erreur export JSON",
+                tache.getException() != null ? tache.getException().getMessage() :
+                        "Erreur inconnue."
+        ));
+        new Thread(tache, "export-json-jfx").start();
+    }
+
+    private void ouvrirPopupImportJson(final Stage owner, final Button bouton) {
+        final FileChooser chooser = new FileChooser();
+        chooser.setTitle("Importer un budget JSON");
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));
+
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
+        if (dossierDefaut != null && dossierDefaut.toFile().isDirectory()) {
+            chooser.setInitialDirectory(dossierDefaut.toFile());
+        }
+
+        final File choisi = chooser.showOpenDialog(owner);
+        if (choisi == null) {
+            return;
+        }
+
+        bouton.setDisable(true);
+
+        final Task<ImportOutcome> tache = new Task<>() {
+            @Override
+            protected ImportOutcome call() throws Exception {
+                final Path backupZip = serviceSauvegardeH2.sauvegarderAutoZipAvecRotation();
+                final ImportJsonService.ImportReport report =
+                        importJsonService.importFromFile(choisi.toPath(), true);
+                return new ImportOutcome(backupZip, report);
+            }
+        };
+        tache.setOnSucceeded(ev -> {
+            bouton.setDisable(false);
+            final ImportOutcome outcome = tache.getValue();
+            try {
+                compteView.refresh();
+                natureView.refresh();
+                projectionsView.refresh();
+                repartitionDepensesView.rafraichirGraphique();
+            } catch (final RuntimeException ex) {
+                Log.error("Rafraichissement UI apres import JSON en erreur", ex);
+            }
+            afficherAlert(
+                    Alert.AlertType.INFORMATION,
+                    "Import JSON",
+                    "Sauvegarde auto :\n" + outcome.backupZip()
+                            + "\n\nImporté (" + choisi.getName() + ") :\n"
+                            + outcome.report().formatResume()
+            );
+        });
+        tache.setOnFailed(ev -> {
+            bouton.setDisable(false);
+            final Throwable ex = tache.getException();
+            afficherAlert(
+                    Alert.AlertType.ERROR,
+                    "Erreur import JSON",
+                    ex != null ? ex.getMessage() : "Erreur inconnue."
+            );
+        });
+        new Thread(tache, "import-json-jfx").start();
+    }
+
     private void controleTaille(final Stage primaryStage) {
         PreferencesFenetreJfx.restaurerTaille(primaryStage, MAIN_WINDOW);
 
@@ -388,5 +508,8 @@ public class MainApp {
             alert.setContentText(message);
             alert.showAndWait();
         });
+    }
+
+    private record ImportOutcome(Path backupZip, ImportJsonService.ImportReport report) {
     }
 }
