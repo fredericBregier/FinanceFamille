@@ -221,7 +221,7 @@ public class ImportJsonService {
             if (idx >= 0 && idx < values.length) {
                 return values[idx];
             }
-        } catch (final NumberFormatException ignored) {
+        } catch (final NumberFormatException _) {
             // Nom d'enum textuel
         }
         for (final E v : values) {
@@ -242,15 +242,16 @@ public class ImportJsonService {
 
     private void syncSequenceIfExists(final String sequenceName, final Class<?> entityClass) {
         final String tableName = entityClass.getSimpleName();
-        final Object maxObj =
-                em.createQuery("SELECT COALESCE(MAX(e.id), 0L) FROM " + tableName + " e")
-                        .getSingleResult();
-        final long maxId = (maxObj instanceof final Number n) ? n.longValue() : 0L;
+        final Number maxObj =
+                em.createQuery("SELECT COALESCE(MAX(e.id), 0L) FROM " + tableName + " e"
+                                , Number.class)
+                        .getSingleResultOrNull();
+        final long maxId = (maxObj != null) ? maxObj.longValue() : 0L;
         final long nextVal = maxId + 1L;
         try {
             em.createNativeQuery("ALTER SEQUENCE " + sequenceName + " RESTART WITH " + nextVal)
-                    .executeUpdate();
-        } catch (final RuntimeException ignored) {
+                    .asStatement().execute();
+        } catch (final RuntimeException _) {
             // Séquence absente ou nom différent selon le dialecte H2
         }
     }

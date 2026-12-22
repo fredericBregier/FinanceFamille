@@ -40,10 +40,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 
 @ApplicationScoped
 public class MainApp {
     public static final String MAIN_WINDOW = "main-window";
+    public static final String JSON_EXTENSION = ".json";
     static final String INLINE_CSS = """
                 .toggle-button {
                     -fx-background-color: #2c3e50;
@@ -384,9 +386,9 @@ public class MainApp {
     private void ouvrirPopupExportJson(final Stage owner) {
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter le budget en JSON");
-        final String stamp = java.time.LocalDateTime.now()
+        final String stamp = java.time.LocalDateTime.now(Clock.systemDefaultZone())
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-        chooser.setInitialFileName("budget-quarkus-" + stamp + ".json");
+        chooser.setInitialFileName("budget-quarkus-" + stamp + JSON_EXTENSION);
         chooser.getExtensionFilters()
                 .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));
 
@@ -403,9 +405,9 @@ public class MainApp {
         final Task<Path> tache = new Task<>() {
             @Override
             protected Path call() throws Exception {
-                final Path cible = choisi.toPath().toString().endsWith(".json")
+                final Path cible = choisi.toPath().toString().endsWith(JSON_EXTENSION)
                         ? choisi.toPath()
-                        : Path.of(choisi.toPath() + ".json");
+                        : Path.of(choisi.toPath() + JSON_EXTENSION);
                 return exportJsonService.exportToFile(cible);
             }
         };
@@ -414,7 +416,8 @@ public class MainApp {
             long taille = 0L;
             try {
                 taille = Files.size(out);
-            } catch (final IOException ignored) {
+            } catch (final IOException _) {
+                // Ignore
             }
             afficherAlert(
                     Alert.AlertType.INFORMATION,
