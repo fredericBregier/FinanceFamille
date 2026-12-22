@@ -253,8 +253,7 @@ public class CalculParMois {
         final OperationAffichage soldeDebutMois =
                 new OperationAffichage(PEREQUATION_SOLDE_AVANT_DATE, idCompte,
                         ConfigurationFinancesService.ID_SOLDE_OPERATION, SOLDE_DE_DEBUT_DE_MOIS,
-                        balanceCompte,
-                        TypeTransaction.PEREQUATION, jourSolde, true);
+                        balanceCompte, TypeTransaction.PEREQUATION, jourSolde, true);
         operationsMois.add(soldeDebutMois);
         final LocalDate curseur = perequationAvant.date();
         final LocalDate finMois = jourDuMois.withDayOfMonth(1).plusMonths(1);
@@ -279,7 +278,7 @@ public class CalculParMois {
         }
 
         return jfxMetierInterface.listerOperationsPourNature(idNature, start, end).stream()
-                .map(op -> op.transforme(LocalDate.now(Clock.systemDefaultZone()))).toList();
+                .flatMap(op -> op.transformerPourIntervalle(start, end).stream()).toList();
     }
 
     public List<OperationAffichage> genererListeOperationsPourNature(final long idNature) {

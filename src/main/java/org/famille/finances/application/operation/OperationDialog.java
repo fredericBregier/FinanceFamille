@@ -9,6 +9,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
@@ -73,6 +74,7 @@ public class OperationDialog extends Dialog<OperationAffichage> {
         typeComboBox.getItems().addAll(TypeTransaction.values());
 
         frequenceComboBox.getItems().addAll(TypeFrequence.values());
+        frequenceCountSpinner.setEditable(true);
 
         natureComboBox.getItems().addAll(natures);
         // Définition de la conversion pour l'affichage
@@ -117,6 +119,9 @@ public class OperationDialog extends Dialog<OperationAffichage> {
             montantField.setText(String.valueOf(operationToEdit.montant()));
             typeComboBox.setValue(operationToEdit.typeTransaction());
             frequenceComboBox.setValue(operationToEdit.typeFrequence());
+            frequenceCountSpinner.getValueFactory().setValue(
+                    Math.max(1, operationToEdit.frequence())
+            );
             natureComboBox.setValue(
                     natures.stream().filter(o -> o.id() == operationToEdit.idNature()).findFirst()
                             .orElse(natures.getFirst()));
@@ -177,8 +182,8 @@ public class OperationDialog extends Dialog<OperationAffichage> {
                     final Nature nature = natureComboBox.getValue();
                     final LocalDate date = datePicker.getValue();
                     final LocalDate dateFin = datePickerFin.getValue();
-                    final int freqCount =
-                            frequenceCountSpinner.getValue(); // Paramètre riche additionnel
+                    validerEditeurSpinner(frequenceCountSpinner);
+                    final int freqCount = frequenceCountSpinner.getValue();
 
                     // Si édition, on garde l'ID existant, sinon ID_EMPTY
                     final long idOp =
@@ -195,5 +200,25 @@ public class OperationDialog extends Dialog<OperationAffichage> {
             }
             return null;
         });
+    }
+
+    private static void validerEditeurSpinner(final Spinner<Integer> spinner) {
+        if (!spinner.isEditable()) {
+            return;
+        }
+        final String text = spinner.getEditor().getText();
+        final SpinnerValueFactory<Integer> factory = spinner.getValueFactory();
+        if (factory == null) {
+            return;
+        }
+        final StringConverter<Integer> converter = factory.getConverter();
+        try {
+            final Integer value = converter.fromString(text);
+            if (value != null) {
+                factory.setValue(value);
+            }
+        } catch (RuntimeException _) {
+            spinner.getEditor().setText(converter.toString(factory.getValue()));
+        }
     }
 }
