@@ -22,6 +22,36 @@ import java.util.UUID;
 public record Operation(long id, long idCompte, long idNature, String label, BigDecimal montant,
                         TypeTransaction typeTransaction, TypeFrequence typeFrequence, int frequence,
                         LocalDate debut, LocalDate fin, UUID virement) {
+    public boolean estActiveDansIntervalle(final LocalDate start, final LocalDate end) {
+        return !occurrencesDansIntervalle(start, end).isEmpty();
+    }
+
+    public List<LocalDate> occurrencesDansIntervalle(final LocalDate start, final LocalDate end) {
+        if (start == null || end == null || end.isBefore(start)) {
+            return List.of();
+        }
+        final LocalDate borneDebut = debut.isAfter(start) ? debut : start;
+        final LocalDate borneFin = (fin != null && fin.isBefore(end)) ? fin : end;
+        if (borneFin.isBefore(borneDebut)) {
+            return List.of();
+        }
+
+        return switch (typeFrequence) {
+            case UNIQUE ->
+                    (!debut.isBefore(borneDebut) && !debut.isAfter(borneFin)) ? List.of(debut) :
+                            List.of();
+            case HEBDOMADAIRE, MENSUEL, ANNUEL -> {
+                final List<LocalDate> occurrences = new ArrayList<>();
+                for (LocalDate d = borneDebut; !d.isAfter(borneFin); d = d.plusDays(1)) {
+                    if (activeACetteDate(d)) {
+                        occurrences.add(d);
+                    }
+                }
+                yield occurrences;
+            }
+        };
+    }
+
     public boolean activeACetteDate(final LocalDate date) {
         if (date.isBefore(debut) || (fin != null && date.isAfter(fin))) {
             return false;
@@ -60,36 +90,6 @@ public record Operation(long id, long idCompte, long idNature, String label, Big
                 return false;
             }
         }
-    }
-
-    public List<LocalDate> occurrencesDansIntervalle(final LocalDate start, final LocalDate end) {
-        if (start == null || end == null || end.isBefore(start)) {
-            return List.of();
-        }
-        final LocalDate borneDebut = debut.isAfter(start) ? debut : start;
-        final LocalDate borneFin = (fin != null && fin.isBefore(end)) ? fin : end;
-        if (borneFin.isBefore(borneDebut)) {
-            return List.of();
-        }
-
-        return switch (typeFrequence) {
-            case UNIQUE ->
-                    (!debut.isBefore(borneDebut) && !debut.isAfter(borneFin)) ? List.of(debut) :
-                            List.of();
-            case HEBDOMADAIRE, MENSUEL, ANNUEL -> {
-                final List<LocalDate> occurrences = new ArrayList<>();
-                for (LocalDate d = borneDebut; !d.isAfter(borneFin); d = d.plusDays(1)) {
-                    if (activeACetteDate(d)) {
-                        occurrences.add(d);
-                    }
-                }
-                yield occurrences;
-            }
-        };
-    }
-
-    public boolean estActiveDansIntervalle(final LocalDate start, final LocalDate end) {
-        return !occurrencesDansIntervalle(start, end).isEmpty();
     }
 
     public List<OperationAffichage> transformerPourIntervalle(final LocalDate start,

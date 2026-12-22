@@ -135,12 +135,12 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
 
     @Transactional
     public void removeOperations(final long compteid) {
-        delete("idCompte = ?", compteid);
+        delete("idCompte", compteid);
     }
 
     @Transactional
     public void removeOperationsByNature(final long natureid) {
-        delete("idNature = ?", natureid);
+        delete("idNature", natureid);
     }
 
     @Transactional

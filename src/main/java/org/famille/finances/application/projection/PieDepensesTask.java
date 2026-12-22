@@ -1,5 +1,7 @@
 package org.famille.finances.application.projection;
 
+import io.quarkus.arc.Arc;
+import io.quarkus.arc.ManagedContext;
 import javafx.concurrent.Task;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
@@ -29,9 +31,24 @@ public class PieDepensesTask extends Task<Map<String, BigDecimal>> {
         if (isCancelled()) {
             return Map.of();
         }
-        final Map<String, BigDecimal> resultat =
-                service.calculerDepensesAnnuellesParNature(annee, compte, exclureVirements);
-        updateMessage("Calcul terminé.");
-        return resultat;
+        final ManagedContext requestContext = Arc.container() != null
+                ? Arc.container().requestContext()
+                : null;
+        final boolean activated = requestContext != null && !requestContext.isActive();
+        if (activated) {
+            requestContext.activate();
+        }
+        try {
+            final Map<String, BigDecimal> resultat =
+                    service.calculerDepensesAnnuellesParNature(annee, compte, exclureVirements);
+            updateMessage("Calcul terminé.");
+            return resultat;
+        } finally {
+            if (activated) {
+                requestContext.deactivate();
+            } else if (requestContext != null && requestContext.isActive()) {
+                // Ne pas fermer un contexte géré par l'appelant
+            }
+        }
     }
 }

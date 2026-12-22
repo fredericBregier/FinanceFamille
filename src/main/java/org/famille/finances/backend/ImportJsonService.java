@@ -164,6 +164,14 @@ public class ImportJsonService {
             }
         }
 
+        // Resynchronise les séquences H2 / Hibernate après import pour éviter les collisions
+        // d'ID (ex: NATUREENTITY_SEQ)
+        syncSequenceIfExists("NATUREENTITY_SEQ", NatureEntity.class);
+        syncSequenceIfExists("COMPTEENTITY_SEQ", CompteEntity.class);
+        syncSequenceIfExists("TAUXENTITY_SEQ", TauxEntity.class);
+        syncSequenceIfExists("OPERATIONENTITY_SEQ", OperationEntity.class);
+        syncSequenceIfExists("PEREQUATIONENTITY_SEQ", PerequationEntity.class);
+
         return new ImportReport(
                 naturesCount, comptesCount, tauxCount, operationsCount, perequationsCount);
     }
@@ -230,6 +238,21 @@ public class ImportJsonService {
         }
         final String text = node.asString("").trim();
         return text.isEmpty() ? null : UUID.fromString(text);
+    }
+
+    private void syncSequenceIfExists(final String sequenceName, final Class<?> entityClass) {
+        final String tableName = entityClass.getSimpleName();
+        final Object maxObj =
+                em.createQuery("SELECT COALESCE(MAX(e.id), 0L) FROM " + tableName + " e")
+                        .getSingleResult();
+        final long maxId = (maxObj instanceof final Number n) ? n.longValue() : 0L;
+        final long nextVal = maxId + 1L;
+        try {
+            em.createNativeQuery("ALTER SEQUENCE " + sequenceName + " RESTART WITH " + nextVal)
+                    .executeUpdate();
+        } catch (final RuntimeException ignored) {
+            // Séquence absente ou nom différent selon le dialecte H2
+        }
     }
 
     public record ImportReport(

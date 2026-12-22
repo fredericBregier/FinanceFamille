@@ -17,7 +17,7 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
 
     @Transactional
     public void effacerPerequationsOuInterets(final long idCompte, final LocalDate debut) {
-        delete("date >= ?1 AND idCompte = ?2 and isAutomatique = true", debut, idCompte);
+        delete("date >= ?1 and idCompte = ?2 and isAutomatique = true", debut, idCompte);
     }
 
     @Transactional
@@ -28,7 +28,7 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
 
     @Transactional
     public void effacerPerequationsOuInterets(final long idCompte) {
-        delete("idCompte = ?", idCompte);
+        delete("idCompte", idCompte);
     }
 
     @Transactional

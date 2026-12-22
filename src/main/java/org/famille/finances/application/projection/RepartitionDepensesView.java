@@ -127,6 +127,54 @@ public class RepartitionDepensesView extends BorderPane {
         return barre;
     }
 
+    private void resynchroniserComptesSiNecessaire() {
+        final List<Compte> comptesActuels = jfxMetierInterface.listerComptes();
+        final List<Long> idsActuels = comptesActuels.stream().map(Compte::id).toList();
+        final List<Long> idsCombo = comboCompte.getItems().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(Compte::id)
+                .toList();
+        if (idsActuels.equals(idsCombo)) {
+            return;
+        }
+        final Compte selectionPrecedente = comboCompte.getValue();
+        synchronisationEnCours = true;
+        try {
+            final ObservableList<Compte> options = FXCollections.observableArrayList();
+            options.add(COMPTE_TOUS);
+            options.addAll(comptesActuels);
+            comboCompte.setItems(options);
+            if (selectionPrecedente != null) {
+                final Compte retrouvee = comptesActuels.stream()
+                        .filter(c -> c.id() == selectionPrecedente.id())
+                        .findFirst()
+                        .orElse(COMPTE_TOUS);
+                comboCompte.setValue(retrouvee);
+            } else {
+                comboCompte.setValue(COMPTE_TOUS);
+            }
+            final int anneeActuelle = LocalDate.now(Clock.systemDefaultZone()).getYear();
+            final int anneeFin = anneeActuelle + configurationFinancesService.getAnneesFutures();
+            final int anneeDebut = comptesActuels.stream()
+                    .map(Compte::dateDebut)
+                    .map(LocalDate::getYear)
+                    .min(Comparator.naturalOrder())
+                    .orElse(anneeActuelle);
+            final List<Integer> annees =
+                    IntStream.rangeClosed(anneeDebut, anneeFin).boxed().toList();
+            final Integer anneeSelectionnee = comboAnnee.getValue();
+            comboAnnee.setItems(FXCollections.observableArrayList(annees));
+            if (anneeSelectionnee != null && annees.contains(anneeSelectionnee)) {
+                comboAnnee.setValue(anneeSelectionnee);
+            } else if (!annees.isEmpty()) {
+                comboAnnee.setValue(
+                        annees.contains(anneeActuelle) ? anneeActuelle : annees.getFirst());
+            }
+        } finally {
+            synchronisationEnCours = false;
+        }
+    }
+
     private StackPane construireZoneGraphique() {
         pieChart = creerPieChart();
         zoneGraphique.getChildren().setAll(pieChart);
@@ -209,6 +257,7 @@ public class RepartitionDepensesView extends BorderPane {
     }
 
     public void rafraichirGraphique() {
+        resynchroniserComptesSiNecessaire();
         final Integer annee = comboAnnee.getValue();
         if (annee == null) {
             return;
