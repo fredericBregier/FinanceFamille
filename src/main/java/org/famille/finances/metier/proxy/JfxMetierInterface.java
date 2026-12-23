@@ -13,7 +13,9 @@ import org.famille.finances.metier.dto.Perequation;
 import org.jboss.logging.Logger;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,10 +37,6 @@ public class JfxMetierInterface {
         this.natureRepository = natureRepository;
         this.perequationRepository = perequationRepository;
         this.operationRepository = operationRepository;
-    }
-
-    public List<Compte> listerComptes() {
-        return compteRepository.listerComptes();
     }
 
     public Optional<Compte> recupererCompte(final long id) {
@@ -243,8 +241,20 @@ public class JfxMetierInterface {
     }
 
     public void supprimerNatureEtDependances(final Nature toDelete) {
+        final Map<Long, LocalDate> datesMinParCompte = new HashMap<>();
+        for (final Operation op : operationRepository.listerOperationsPourNature(toDelete.id())) {
+            if (op == null || op.debut() == null) {
+                continue;
+            }
+            datesMinParCompte.merge(op.idCompte(), op.debut(),
+                    (a, b) -> a.isBefore(b) ? a : b);
+        }
         supprimerOperations(toDelete);
         supprimerNature(toDelete);
+        for (final Map.Entry<Long, LocalDate> entry : datesMinParCompte.entrySet()) {
+            supprimerInteretsEtPerequationsDuLendemain(entry.getKey(),
+                    entry.getValue().minusDays(1));
+        }
     }
 
     public void supprimerOperations(final Nature nature) {
@@ -255,5 +265,21 @@ public class JfxMetierInterface {
     public void supprimerNature(final Nature nature) {
         LOG.debugf("supprimerNature");
         natureRepository.deleteNature(nature);
+    }
+
+    public void forcerNettoyagePerequationsAutomatiques() {
+        for (final Compte compte : listerComptes()) {
+            if (compte == null) {
+                continue;
+            }
+            final LocalDate dateRef = compte.dateDebut() != null
+                    ? compte.dateDebut().minusDays(1)
+                    : LocalDate.MIN;
+            supprimerInteretsEtPerequationsDuLendemain(compte.id(), dateRef);
+        }
+    }
+
+    public List<Compte> listerComptes() {
+        return compteRepository.listerComptes();
     }
 }

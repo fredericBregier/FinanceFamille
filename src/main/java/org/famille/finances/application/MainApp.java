@@ -35,6 +35,9 @@ import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.configuration.FinancesConfig;
 import org.famille.finances.configuration.RedemarrageApplicationService;
 import org.famille.finances.configuration.SauvegardeConfigurationService;
+import org.famille.finances.metier.proxy.JfxMetierInterface;
+import org.famille.finances.metier.usecase.CalculDeltaAjustement;
+import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
 
 import java.io.File;
 import java.io.IOException;
@@ -73,6 +76,9 @@ public class MainApp {
     private final FinancesConfig financesConfig;
     private final ExportJsonService exportJsonService;
     private final ImportJsonService importJsonService;
+    private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
+    private final CalculDeltaAjustement calculDeltaAjustement;
+    private final JfxMetierInterface jfxMetierInterface;
 
     private CalculatriceSoldeDialog calculatriceDialog;
 
@@ -84,7 +90,10 @@ public class MainApp {
                    final SauvegardeConfigurationService sauvegardeConfigurationService,
                    final RedemarrageApplicationService redemarrageApplicationService,
                    final FinancesConfig financesConfig, final ExportJsonService exportJsonService,
-                   final ImportJsonService importJsonService) {
+                   final ImportJsonService importJsonService,
+                   final StatistiquesDepensesNatureService statistiquesDepensesNatureService,
+                   final CalculDeltaAjustement calculDeltaAjustement,
+                   final JfxMetierInterface jfxMetierInterface) {
         this.compteView = compteView;
         this.projectionsView = projectionsView;
         this.natureView = natureView;
@@ -96,6 +105,9 @@ public class MainApp {
         this.financesConfig = financesConfig;
         this.exportJsonService = exportJsonService;
         this.importJsonService = importJsonService;
+        this.statistiquesDepensesNatureService = statistiquesDepensesNatureService;
+        this.calculDeltaAjustement = calculDeltaAjustement;
+        this.jfxMetierInterface = jfxMetierInterface;
     }
 
     void onPostStartup(@Observes final FxPostStartupEvent event) {
@@ -369,8 +381,20 @@ public class MainApp {
     }
 
     private void changerConfiguration(final Stage primaryStage) {
+        final Runnable nettoyage = () -> {
+            if (jfxMetierInterface != null) {
+                jfxMetierInterface.forcerNettoyagePerequationsAutomatiques();
+            }
+            if (statistiquesDepensesNatureService != null) {
+                statistiquesDepensesNatureService.viderCache();
+            }
+            if (calculDeltaAjustement != null) {
+                calculDeltaAjustement.viderCache();
+            }
+        };
         new DialogueConfiguration(primaryStage, financesConfig, configurationFinancesService,
-                sauvegardeConfigurationService, redemarrageApplicationService).showAndWait();
+                sauvegardeConfigurationService, redemarrageApplicationService,
+                nettoyage).showAndWait();
     }
 
     private void ouvrirCalculatrice(final Stage primaryStage) {

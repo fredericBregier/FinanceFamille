@@ -12,14 +12,14 @@ import org.famille.finances.metier.proxy.JfxMetierInterface;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
 public class CalculDeltaAjustement {
-    private final Map<Long, ResumeAnnuelCompte> resultatDeltaAnnuelMap = new HashMap<>();
+    private final Map<Long, ResumeAnnuelCompte> resultatDeltaAnnuelMap = new ConcurrentHashMap<>();
     private final JfxMetierInterface jfxMetierInterface;
     private final Interet interet;
     private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
@@ -147,5 +147,12 @@ public class CalculDeltaAjustement {
     BigDecimal appliquerInterets(final Compte compte, final BigDecimal balanceCourante,
                                  final LocalDate curseur) {
         return interet.calculInteretQuinzaine(compte, balanceCourante, curseur);
+    }
+
+    /**
+     * Vide intégralement le cache (ex. après suppression de nature ou nettoyage manuel).
+     */
+    public void viderCache() {
+        resultatDeltaAnnuelMap.clear();
     }
 }

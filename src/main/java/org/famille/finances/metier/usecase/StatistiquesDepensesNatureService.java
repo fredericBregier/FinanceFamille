@@ -129,6 +129,13 @@ public class StatistiquesDepensesNatureService {
         cache.keySet().removeIf(cle -> cle.idCompte() == null || cle.idCompte() == idCompte);
     }
 
+    /**
+     * Vide intégralement le cache (ex. après suppression de nature ou nettoyage manuel).
+     */
+    public void viderCache() {
+        cache.clear();
+    }
+
     private record CleCache(int annee, Long idCompte, boolean exclureVirements) {
         static CleCache pourCompte(final int annee, final long idCompte,
                                    final boolean exclureVirements) {

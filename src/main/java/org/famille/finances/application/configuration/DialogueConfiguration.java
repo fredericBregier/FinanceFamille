@@ -12,6 +12,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -57,7 +58,8 @@ public class DialogueConfiguration extends Dialog<Void> {
     public DialogueConfiguration(final Stage proprietaire, final FinancesConfig config,
                                  final ConfigurationFinancesService configurationService,
                                  final SauvegardeConfigurationService sauvegardeService,
-                                 final RedemarrageApplicationService redemarrageService) {
+                                 final RedemarrageApplicationService redemarrageService,
+                                 final Runnable onForcerNettoyage) {
         this.proprietaire = proprietaire;
         this.configurationService = Objects.requireNonNull(configurationService);
 
@@ -177,7 +179,38 @@ public class DialogueConfiguration extends Dialog<Void> {
         grilleGraphiques.add(new Label("Année max projection :"), 0, 4);
         grilleGraphiques.add(spinnerMaxAnnee, 1, 4);
 
-        final VBox ongletGraphiquesContenu = new VBox(SPACING, grilleGraphiques);
+        final Button btnForcerNettoyage =
+                new Button("Forcer le nettoyage (caches & péréquations auto)");
+        btnForcerNettoyage.setDisable(onForcerNettoyage == null);
+        btnForcerNettoyage.setOnAction(e -> {
+            if (onForcerNettoyage == null) {
+                return;
+            }
+            final Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            if (proprietaire != null) {
+                confirm.initOwner(proprietaire);
+            }
+            confirm.setTitle("Nettoyage de secours");
+            confirm.setHeaderText("Purger les caches et péréquations automatiques ?");
+            confirm.setContentText(
+                    "Les péréquations et intérêts automatiques seront recalculés au prochain " +
+                            "affichage.");
+            confirm.showAndWait().filter(r -> r == ButtonType.OK).ifPresent(r -> {
+                onForcerNettoyage.run();
+                final Alert info = new Alert(Alert.AlertType.INFORMATION);
+                if (proprietaire != null) {
+                    info.initOwner(proprietaire);
+                }
+                info.setTitle("Nettoyage effectué");
+                info.setHeaderText(null);
+                info.setContentText("Caches invalidés et péréquations automatiques purgées.");
+                info.showAndWait();
+            });
+        });
+        final Label lblSecours = new Label("Dernier recours :");
+        lblSecours.setStyle("-fx-text-fill: -fx-text-muted-color;");
+        final VBox ongletGraphiquesContenu = new VBox(SPACING, grilleGraphiques,
+                new Separator(), new HBox(SPACING, lblSecours, btnForcerNettoyage));
         ongletGraphiquesContenu.setPadding(new Insets(TOP_RIGHT_BOTTOM_LEFT));
         final Tab tabGraphiques = new Tab("Graphiques", ongletGraphiquesContenu);
         tabGraphiques.setClosable(false);
