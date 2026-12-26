@@ -6,12 +6,18 @@ If you want to learn more about Quarkus, please visit its website: <https://quar
 
 ## Build
 
+```shell script
 mvn clean package
+```
+
 Puis copier le dossier target/quarkus-app + FinancesFamille.bat
 
 ou
 
-jpackage --type app-image --name FinancesFamille --input target/quarkus-app --main-jar quarkus-run.jar --icon src/main/resources/la-finance.ico --dest distribution
+```shell script
+jpackage --type app-image --name FinancesFamille --input target/quarkus-app --main-jar quarkus-run.jar --icon src/main/resources/la-finance.ico --dest distribution --app-version 1.0.3
+```
+
 Puis copier le dossier distribution
 
 ## Running the application in dev mode

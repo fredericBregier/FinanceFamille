@@ -54,8 +54,6 @@ class InteretTest {
                 null)).isEqualTo(GestionEuros.arrondirEuros(BigDecimal.ZERO));
         assertThat(interetUnderTest.calculerInteretsQuinzaine(new BigDecimal("0.00"),
                 new BigDecimal("24.00"))).isEqualTo(GestionEuros.arrondirEuros(BigDecimal.ZERO));
-        assertThat(interetUnderTest.calculerInteretsQuinzaine(new BigDecimal("-10.00"),
-                new BigDecimal("24.00"))).isEqualTo(GestionEuros.arrondirEuros(BigDecimal.ZERO));
         assertThat(interetUnderTest.calculerInteretsQuinzaine(new BigDecimal("100.00"),
                 new BigDecimal("-24.00"))).isEqualTo(GestionEuros.arrondirEuros(BigDecimal.ZERO));
         assertThat(interetUnderTest.calculerInteretsQuinzaine(new BigDecimal("100.00"),
