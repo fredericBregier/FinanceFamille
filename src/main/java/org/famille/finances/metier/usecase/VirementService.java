@@ -117,4 +117,25 @@ public class VirementService {
         calculDeltaAjustement.invalideDeltaCompte(first.idCompte(), first.debut());
         calculDeltaAjustement.invalideDeltaCompte(second.idCompte(), second.debut());
     }
+
+    @Transactional
+    public void supprimerVirementIsole(final OperationAffichage supprimer) {
+        final List<Operation> operationsOriginaux =
+                jfxMetierInterface.recupereVirement(supprimer.virement());
+        if (operationsOriginaux.isEmpty()) {
+            if (supprimer.id() != ID_EMPTY) {
+                jfxMetierInterface.supprimerOperation(supprimer.id());
+            }
+        } else {
+            for (final Operation op : operationsOriginaux) {
+                jfxMetierInterface.supprimerOperation(op.id());
+                jfxMetierInterface.supprimerPerequationsOuInterets(op.idCompte(),
+                        op.debut().plusDays(1));
+                calculDeltaAjustement.invalideDeltaCompte(op.idCompte(), op.debut());
+            }
+        }
+        jfxMetierInterface.supprimerPerequationsOuInterets(supprimer.idCompte(),
+                supprimer.debut().plusDays(1));
+        calculDeltaAjustement.invalideDeltaCompte(supprimer.idCompte(), supprimer.debut());
+    }
 }

@@ -9,6 +9,7 @@ import org.famille.finances.backend.compte.TauxEntity;
 import org.famille.finances.backend.nature.NatureEntity;
 import org.famille.finances.backend.operation.OperationEntity;
 import org.famille.finances.backend.perequation.PerequationEntity;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.TypeCompte;
 import org.famille.finances.metier.dto.TypeFrequence;
 import org.famille.finances.metier.dto.TypeTransaction;
@@ -39,8 +40,8 @@ public class ImportJsonService {
 
     @ActivateRequestContext
     @Transactional
-    public ImportReport importFromFile(final Path sourceFile, final boolean replaceExisting)
-            throws IOException {
+    public ImportReport importFromFile(final Path sourceFile, final boolean replaceExisting) throws
+            IOException {
         Objects.requireNonNull(sourceFile, "sourceFile ne doit pas être null");
         final String json = Files.readString(sourceFile, StandardCharsets.UTF_8);
         return importFromJson(json, replaceExisting);
@@ -64,15 +65,48 @@ public class ImportJsonService {
         final Map<Long, Long> natureIdMap = new HashMap<>();
         final Map<Long, Long> compteIdMap = new HashMap<>();
 
+        // Garantit le mapping des 4 natures techniques (1..4)
+        final Map<String, Long> libelleToId = new HashMap<>();
+        for (final NatureEntity existing : em.createQuery("SELECT e FROM NatureEntity e",
+                NatureEntity.class).getResultList()) {
+            if (existing.getLibelle() != null) {
+                libelleToId.putIfAbsent(
+                        existing.getLibelle().trim().toLowerCase(java.util.Locale.ROOT),
+                        existing.getId());
+            }
+        }
+        natureIdMap.put(ConfigurationFinancesService.ID_SOLDE_OPERATION,
+                ConfigurationFinancesService.ID_SOLDE_OPERATION);
+        natureIdMap.put(ConfigurationFinancesService.ID_PEREQUATION_OPERATION,
+                ConfigurationFinancesService.ID_PEREQUATION_OPERATION);
+        natureIdMap.put(ConfigurationFinancesService.ID_INTERETS_OPERATION,
+                ConfigurationFinancesService.ID_INTERETS_OPERATION);
+        natureIdMap.put(ConfigurationFinancesService.ID_VIREMENT_OPERATION,
+                ConfigurationFinancesService.ID_VIREMENT_OPERATION);
+
         int naturesCount = 0;
         final JsonNode naturesNode = root.path("natures");
         if (naturesNode.isArray()) {
             for (final JsonNode n : naturesNode) {
                 final long oldId = n.path("id").asLong();
+                final String libelle = n.path("libelle").asString("").trim();
+                final String key = libelle.toLowerCase(java.util.Locale.ROOT);
+
+                if (oldId >= 1L && oldId <= 4L) {
+                    natureIdMap.put(oldId, oldId);
+                    continue;
+                }
+                final Long existingId = libelleToId.get(key);
+                if (existingId != null) {
+                    natureIdMap.put(oldId, existingId);
+                    continue;
+                }
+
                 final NatureEntity entity = new NatureEntity();
-                entity.setLibelle(n.path("libelle").asString(""));
+                entity.setLibelle(libelle);
                 em.persist(entity);
                 em.flush();
+                libelleToId.put(key, entity.getId());
                 natureIdMap.put(oldId, entity.getId());
                 naturesCount++;
             }
@@ -129,11 +163,11 @@ public class ImportJsonService {
                 entity.setIdNature(mappedNatureId);
                 entity.setLabel(o.path("label").asString(""));
                 entity.setMontant(parseDecimal(o.get("montant"), BigDecimal.ZERO));
-                entity.setTypeTransaction(parseEnum(
-                        o.get("typeTransaction"), TypeTransaction.values(),
-                        TypeTransaction.DEPENSE));
-                entity.setTypeFrequence(parseEnum(
-                        o.get("typeFrequence"), TypeFrequence.values(), TypeFrequence.UNIQUE));
+                entity.setTypeTransaction(
+                        parseEnum(o.get("typeTransaction"), TypeTransaction.values(),
+                                TypeTransaction.DEPENSE));
+                entity.setTypeFrequence(parseEnum(o.get("typeFrequence"), TypeFrequence.values(),
+                        TypeFrequence.UNIQUE));
                 entity.setFrequence(o.path("frequence").asInt(1));
                 entity.setDebut(parseDate(o.get("debut")));
                 entity.setFin(parseDate(o.get("fin")));
@@ -156,8 +190,8 @@ public class ImportJsonService {
                 entity.setDate(parseDate(p.get("date")));
                 entity.setMontantReel(parseDecimal(p.get("montantReel"), BigDecimal.ZERO));
                 entity.setLibelle(p.path("libelle").asString(""));
-                entity.setType(parseEnum(
-                        p.get("type"), TypeTransaction.values(), TypeTransaction.PEREQUATION));
+                entity.setType(parseEnum(p.get("type"), TypeTransaction.values(),
+                        TypeTransaction.PEREQUATION));
                 entity.setAutomatique(p.path("isAutomatique").asBoolean(false));
                 em.persist(entity);
                 perequationsCount++;
@@ -172,15 +206,14 @@ public class ImportJsonService {
         syncSequenceIfExists("OPERATIONENTITY_SEQ", OperationEntity.class);
         syncSequenceIfExists("PEREQUATIONENTITY_SEQ", PerequationEntity.class);
 
-        return new ImportReport(
-                naturesCount, comptesCount, tauxCount, operationsCount, perequationsCount);
+        return new ImportReport(naturesCount, comptesCount, tauxCount, operationsCount,
+                perequationsCount);
     }
 
     private <T> void deleteAll(final Class<T> entityClass) {
-        final var entities = em.createQuery(
-                "SELECT e FROM " + entityClass.getSimpleName() + " e",
-                entityClass
-        ).getResultList();
+        final var entities =
+                em.createQuery("SELECT e FROM " + entityClass.getSimpleName() + " e", entityClass)
+                        .getResultList();
         for (final T entity : entities) {
             em.remove(entity);
         }
@@ -202,8 +235,7 @@ public class ImportJsonService {
         return text.isEmpty() ? null : LocalDate.parse(text);
     }
 
-    private static <E extends Enum<E>> E parseEnum(final JsonNode node,
-                                                   final E[] values,
+    private static <E extends Enum<E>> E parseEnum(final JsonNode node, final E[] values,
                                                    final E fallback) {
         if (node == null || node.isNull()) {
             return fallback;
@@ -243,9 +275,8 @@ public class ImportJsonService {
     private void syncSequenceIfExists(final String sequenceName, final Class<?> entityClass) {
         final String tableName = entityClass.getSimpleName();
         final Number maxObj =
-                em.createQuery("SELECT COALESCE(MAX(e.id), 0L) FROM " + tableName + " e"
-                                , Number.class)
-                        .getSingleResultOrNull();
+                em.createQuery("SELECT COALESCE(MAX(e.id), 0L) FROM " + tableName + " e",
+                        Number.class).getSingleResultOrNull();
         final long maxId = (maxObj != null) ? maxObj.longValue() : 0L;
         final long nextVal = maxId + 1L;
         try {
@@ -256,19 +287,12 @@ public class ImportJsonService {
         }
     }
 
-    public record ImportReport(
-            int naturesImported,
-            int comptesImported,
-            int tauxImported,
-            int operationsImported,
-            int perequationsImported
-    ) {
+    public record ImportReport(int naturesImported, int comptesImported, int tauxImported,
+                               int operationsImported, int perequationsImported) {
         public String formatResume() {
-            return naturesImported + " natures, "
-                    + comptesImported + " comptes, "
-                    + tauxImported + " taux, "
-                    + operationsImported + " opérations, "
-                    + perequationsImported + " péréquations";
+            return naturesImported + " natures, " + comptesImported + " comptes, " + tauxImported +
+                    " taux, " + operationsImported + " opérations, " + perequationsImported +
+                    " péréquations";
         }
     }
 }

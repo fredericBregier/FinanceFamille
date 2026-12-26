@@ -159,8 +159,9 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
     @Override
     protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
                                                   final boolean duplicate) {
-        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().idCompte(),
-                operationToEdit, duplicate, dateParDefautPourMoisCourant());
+        return new VirementDialog(this, comptes, natures,
+                operationToEdit.operationAffichage().idCompte(), operationToEdit, duplicate,
+                dateParDefautPourMoisCourant());
     }
 
     @Override

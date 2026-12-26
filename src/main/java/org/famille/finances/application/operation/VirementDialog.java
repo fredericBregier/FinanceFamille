@@ -18,6 +18,7 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
+import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.dto.OperationAffichage;
 import org.famille.finances.metier.dto.TypeFrequence;
 import org.famille.finances.metier.dto.TypeTransaction;
@@ -43,13 +44,15 @@ public class VirementDialog extends Dialog<VirementAffichage> {
     private final ComboBox<TypeFrequence> frequenceComboBox = new ComboBox<>();
     private final Spinner<Integer> frequenceCountSpinner = new Spinner<>(1, 120, 1);
     private final ComboBox<Compte> compteCibleComboBox = new ComboBox<>();
+    private final ComboBox<Nature> natureComboBox = new ComboBox<>();
     private final DatePicker datePicker = new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final DatePicker datePickerFin =
             new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final Long existingOperationId; // null si création, id si édition
     private final UUID existingUUID;
 
-    public VirementDialog(final Stage ownerStage, final List<Compte> comptes, final long compteId,
+    public VirementDialog(final Stage ownerStage, final List<Compte> comptes,
+                          final List<Nature> natures, final long compteId,
                           final VirementAffichage operationToEdit, final boolean duplication,
                           final LocalDate jourActuel) {
         this.existingOperationId =
@@ -114,6 +117,21 @@ public class VirementDialog extends Dialog<VirementAffichage> {
             }
         });
 
+        if (natures != null && !natures.isEmpty()) {
+            natureComboBox.getItems().addAll(natures);
+        }
+        natureComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(final Nature nature) {
+                return nature == null ? "" : nature.libelle();
+            }
+
+            @Override
+            public Nature fromString(final String string) {
+                return null;
+            }
+        });
+
         // Pré-remplissage si mode édition
         if (operationToEdit != null) {
             datePicker.setValue(operationToEdit.operationAffichage().debut());
@@ -126,6 +144,13 @@ public class VirementDialog extends Dialog<VirementAffichage> {
                     .findFirst().orElse(comptes.getFirst()));
             compteCibleComboBox.setValue(comptes.stream().filter(a -> a.id() == cibleId).findFirst()
                     .orElse(comptes.getFirst()));
+            final long natureId = operationToEdit.operationAffichage().idNature();
+            natureComboBox.setValue(
+                    natureComboBox.getItems().stream().filter(n -> n.id() == natureId).findFirst()
+                            .orElseGet(() -> natureComboBox.getItems().stream()
+                                    .filter(n -> n.id() == ID_VIREMENT_OPERATION).findFirst()
+                                    .orElse(natureComboBox.getItems().isEmpty() ? null :
+                                            natureComboBox.getItems().getFirst())));
         } else {
             datePicker.setValue(jourActuel);
             datePickerFin.setValue(null);
@@ -133,6 +158,10 @@ public class VirementDialog extends Dialog<VirementAffichage> {
             accountComboBox.setValue(comptes.stream().filter(a -> a.id() == cibleId).findFirst()
                     .orElse(comptes.getFirst()));
             compteCibleComboBox.setValue(comptes.getFirst());
+            natureComboBox.setValue(
+                    natureComboBox.getItems().stream().filter(n -> n.id() == ID_VIREMENT_OPERATION)
+                            .findFirst().orElse(natureComboBox.getItems().isEmpty() ? null :
+                                    natureComboBox.getItems().getFirst()));
         }
 
         grid.add(new Label("Compte Source :"), 0, 0);
@@ -147,6 +176,8 @@ public class VirementDialog extends Dialog<VirementAffichage> {
         grid.add(montantField, 1, 3);
         grid.add(new Label("Compte Cible :"), 0, 4);
         grid.add(compteCibleComboBox, 1, 4);
+        grid.add(new Label("Nature :"), 2, 4);
+        grid.add(natureComboBox, 3, 4);
         grid.add(new Label("Fréquence :"), 0, 5);
         grid.add(frequenceComboBox, 1, 5);
         grid.add(new Label("Répétitions :"), 2, 5);
@@ -217,10 +248,14 @@ public class VirementDialog extends Dialog<VirementAffichage> {
                             existingOperationId != null && !duplication ? existingUUID :
                                     UUID.randomUUID();
 
+                    final Nature natureChoisie = natureComboBox.getValue();
+                    final long idNature = (natureChoisie != null && natureChoisie.id() > 0L) ?
+                            natureChoisie.id() : ID_VIREMENT_OPERATION;
+
                     return new VirementAffichage(
-                            new OperationAffichage(idOp, accountId, ID_VIREMENT_OPERATION, label,
-                                    montant, TypeTransaction.DEPENSE, freq, date, freqCount, date,
-                                    dateFin, virement), cible.id());
+                            new OperationAffichage(idOp, accountId, idNature, label, montant,
+                                    TypeTransaction.DEPENSE, freq, date, freqCount, date, dateFin,
+                                    virement), cible.id());
                 } catch (NumberFormatException _) {
                     OutilsJfx.showAlert("Erreur de saisie",
                             "Le montant du Virement doit être un nombre valide.");

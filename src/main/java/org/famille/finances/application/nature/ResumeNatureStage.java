@@ -139,9 +139,33 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         colDateDebut.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(data.getValue().debut()));
         colDateDebut.setPrefWidth(PREF_WIDTH_COL);
+        colDateDebut.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(final java.time.LocalDate date, final boolean empty) {
+                super.updateItem(date, empty);
+                if (empty || date == null) {
+                    setText(null);
+                } else {
+                    setText(org.famille.finances.application.transverse.OutilsJfx.DATE_FORMAT.format(
+                            date));
+                }
+            }
+        });
         final TableColumn<OperationAffichage, LocalDate> colDateFin = new TableColumn<>("Date Fin");
         colDateFin.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().fin()));
         colDateFin.setPrefWidth(PREF_WIDTH_COL);
+        colDateFin.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(final java.time.LocalDate date, final boolean empty) {
+                super.updateItem(date, empty);
+                if (empty || date == null) {
+                    setText(null);
+                } else {
+                    setText(org.famille.finances.application.transverse.OutilsJfx.DATE_FORMAT.format(
+                            date));
+                }
+            }
+        });
 
         final TableColumn<OperationAffichage, String> colLabel = new TableColumn<>("Libellé");
         colLabel.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().label()));
@@ -229,8 +253,9 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
     @Override
     protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
                                                   final boolean duplicate) {
-        return new VirementDialog(this, comptes, operationToEdit.operationAffichage().idCompte(),
-                operationToEdit, duplicate, dateParDefautPourMoisCourant());
+        return new VirementDialog(this, comptes, natures,
+                operationToEdit.operationAffichage().idCompte(), operationToEdit, duplicate,
+                dateParDefautPourMoisCourant());
     }
 
     @Override

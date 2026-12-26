@@ -10,10 +10,12 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -23,6 +25,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.famille.finances.application.operation.OperationDialog;
 import org.famille.finances.application.operation.VirementDialog;
 import org.famille.finances.application.perequation.PerequationDialog;
@@ -42,6 +45,7 @@ import org.famille.finances.metier.usecase.VirementService;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -105,17 +109,62 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final Label lblMonthYear = new Label();
         lblMonthYear.setStyle(FX_FONT_MOIS);
 
+        final ComboBox<Month> cmbMonth = new ComboBox<>();
+        cmbMonth.getItems().addAll(Month.values());
+        cmbMonth.setValue(anneeMoisCourant.getMonth());
+        cmbMonth.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(final Month m) {
+                return m == null ? "" : m.getDisplayName(TextStyle.FULL, Locale.FRANCE);
+            }
+
+            @Override
+            public Month fromString(final String s) {
+                return null;
+            }
+        });
+
+        final int anneeCourante = YearMonth.now(Clock.systemDefaultZone()).getYear();
+        final int anneeMin = Math.min(anneeCourante - 20, anneeMoisCourant.getYear());
+        final int anneeMax = Math.max(anneeCourante + 100, anneeMoisCourant.getYear());
+        final Spinner<Integer> spnYear =
+                new Spinner<>(anneeMin, anneeMax, anneeMoisCourant.getYear());
+        spnYear.setEditable(true);
+        spnYear.setPrefWidth(88);
+
+        final Runnable syncPickers = () -> {
+            cmbMonth.setValue(anneeMoisCourant.getMonth());
+            if (!spnYear.getValue().equals(anneeMoisCourant.getYear())) {
+                spnYear.getValueFactory().setValue(anneeMoisCourant.getYear());
+            }
+        };
+
         // Fonction pour mettre à jour le texte du label et recharger les données
         final Runnable updateView = getUpdateViewRunnable(lblMonthYear);
+
+        cmbMonth.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal != anneeMoisCourant.getMonth()) {
+                anneeMoisCourant = YearMonth.of(anneeMoisCourant.getYear(), newVal);
+                updateView.run();
+            }
+        });
+        spnYear.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal != anneeMoisCourant.getYear()) {
+                anneeMoisCourant = YearMonth.of(newVal, anneeMoisCourant.getMonth());
+                updateView.run();
+            }
+        });
 
         // Actions des boutons
         btnPrevious.setOnAction(e -> {
             anneeMoisCourant = anneeMoisCourant.minusMonths(1);
+            syncPickers.run();
             updateView.run();
         });
 
         btnNext.setOnAction(e -> {
             anneeMoisCourant = anneeMoisCourant.plusMonths(1);
+            syncPickers.run();
             updateView.run();
         });
         creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext);
@@ -152,6 +201,17 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final TableColumn<OperationAffichage, LocalDate> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().date()));
         colDate.setPrefWidth(PREF_WIDTH_COL);
+        colDate.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(final LocalDate date, final boolean empty) {
+                super.updateItem(date, empty);
+                if (empty || date == null) {
+                    setText(null);
+                } else {
+                    setText(OutilsJfx.DATE_FORMAT.format(date));
+                }
+            }
+        });
 
         final TableColumn<OperationAffichage, String> colLabel = new TableColumn<>("Libellé");
         colLabel.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().label()));
@@ -177,7 +237,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
         final List<TableColumn<OperationAffichage, ?>> ordreColonnes =
                 recupererColonnesOrdonnees(colDate, colLabel, colMontant, colType, colFreq);
-
 
         operationsView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         operationsView.getColumns().addAll(ordreColonnes);
@@ -328,13 +387,26 @@ public abstract class AbstractDetailOperationStage extends Stage {
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
                 // 1. Suppression effective en base de données via le repository
-                if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE)) {
-                    if (!handleDeleteVirementRecurrente(operationToDelete)) {
-                        // Refusé par l'utilisateur
+                try {
+                    if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE)) {
+                        if (!handleDeleteVirementRecurrente(operationToDelete)) {
+                            // Refusé par l'utilisateur
+                            return;
+                        }
+                    } else {
+                        virementService.supprimerVirement(operationToDelete);
+                    }
+                } catch (final IllegalArgumentException _) {
+                    final Alert isoleAlert = new Alert(Alert.AlertType.CONFIRMATION);
+                    isoleAlert.initOwner(this);
+                    isoleAlert.setTitle("Virement isolé détecté");
+                    isoleAlert.setHeaderText("Le virement complet n'a pas été retrouvé");
+                    isoleAlert.setContentText("Supprimer uniquement l'opération isolée « " +
+                            operationToDelete.label() + " » sur ce compte ?");
+                    if (isoleAlert.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
                         return;
                     }
-                } else {
-                    virementService.supprimerVirement(operationToDelete);
+                    virementService.supprimerVirementIsole(operationToDelete);
                 }
                 // Suppression des Perequations et Interets à compter de cette date
                 if (!operationToDelete.typeFrequence().equals(TypeFrequence.UNIQUE) &&
@@ -405,7 +477,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected boolean handleDeleteVirementRecurrente(final OperationAffichage operationToDelete) {
         final Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        // Récupération dynamique de la fenêtre parente (Stage) depuis la vue actuelle (cette VBox)
         if (getScene() != null && getScene().getWindow() != null) {
             alert.initOwner(getScene().getWindow());
         }
@@ -427,7 +498,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected boolean handleDeleteOperationRecurrente(final OperationAffichage operationToDelete) {
         final Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        // Récupération dynamique de la fenêtre parente (Stage) depuis la vue actuelle (cette VBox)
         if (getScene() != null && getScene().getWindow() != null) {
             alert.initOwner(getScene().getWindow());
         }
@@ -440,7 +510,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
         final Optional<ButtonType> bouton = alert.showAndWait();
         if (bouton.isPresent() && bouton.get().equals(ButtonType.OK)) {
-            // Suppression des Perequations et Interets à compter de cette date
             jfxMetierInterface.supprimerOperationsRecurrentes(operationToDelete);
             return true;
         }
@@ -479,8 +548,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
             }
         });
 
-
-        // Un espace flexible ou un espacement fixe entre les boutons
         final List<Button> ordreBouttons =
                 ajoutEtOrdreBarreBas(btnDuplicate, btnDuplicateVirement, btnClose);
         final HBox bottomBar = new HBox(SPACING);
@@ -498,14 +565,12 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected void handleEditOrAddOperation(final OperationAffichage operationToEdit,
                                             final boolean duplicate) {
-        // Ouvre le dialogue en mode édition en lui passant l'opération existante
         if (isPerequationOuInteret(operationToEdit)) {
             handleEditOrAddPerequation(operationToEdit);
         } else {
             final OperationDialog dialog = createOperationDialog(operationToEdit, duplicate);
 
             dialog.showAndWait().ifPresent(updatedOperation -> {
-                // 1. Mise à jour en base de données via le repository
                 final OperationAffichage finalOp =
                         jfxMetierInterface.mettteAJourOperationOuInsertion(operationToEdit,
                                 updatedOperation);
@@ -523,8 +588,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 }
                 calculDeltaAjustement.invalideDeltaCompte(updatedOperation.idCompte(),
                         updatedOperation.date());
-                // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-                // l'affichage
                 chargerOperations();
             });
         }
@@ -532,7 +595,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected void handleEditOrAddVirement(final OperationAffichage operationToEdit,
                                            final boolean duplicate) {
-        // Ouvre le dialogue en mode édition en lui passant l'opération existante
         final VirementDialog dialog;
         if (operationToEdit != null) {
             final VirementAffichage virement = virementService.recupererVirement(operationToEdit);
@@ -542,7 +604,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
         }
 
         dialog.showAndWait().ifPresent(updatedVirement -> {
-            // 1. Mise à jour en base de données via le repository
             final OperationAffichage finalOp;
             if (operationToEdit == null || duplicate) {
                 final Operation operation =
@@ -568,8 +629,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
                     operationsMoisEnCours.add(updatedVirement.operationAffichage());
                 }
             }
-            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-            // l'affichage
             chargerOperations();
         });
     }
@@ -587,7 +646,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
         }
         final PerequationDialog dialog = createPerequationDialog(perequation);
         dialog.showAndWait().ifPresent(updatedOperation -> {
-            // 1. Mise à jour en base de données via le repository
             final OperationAffichage finalOp =
                     jfxMetierInterface.mettteAJourOuInsertionPerequation(operationToEdit,
                             updatedOperation);
@@ -609,8 +667,6 @@ public abstract class AbstractDetailOperationStage extends Stage {
             }
             calculDeltaAjustement.invalideDeltaCompte(updatedOperation.idCompte(),
                     updatedOperation.date());
-            // 2. Rechargement du mois : recalcule les soldes linéaires et met à jour
-            // l'affichage
             chargerOperations();
         });
     }
@@ -628,10 +684,8 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final YearMonth moisActuel = YearMonth.from(aujourdHui);
 
         if (anneeMoisCourant.equals(moisActuel)) {
-            // Si on consulte le mois en cours, garder la date du jour est souvent le plus naturel
             return aujourdHui;
         }
-        // Sinon, proposer le 1er du mois consulté (ou aujourd'hui clampé à la fin du mois)
         return anneeMoisCourant.atDay(1);
     }
 }

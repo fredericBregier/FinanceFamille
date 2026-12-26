@@ -48,8 +48,8 @@ public class CompteRepository implements PanacheRepository<CompteEntity> {
     public void updateCompte(final Compte compte) {
         final CompteEntity compteEntity =
                 findByIdOptional(compte.id()).orElseThrow().setNom(compte.nom())
-                        .setBalanceInitial(compte.balanceInitial())
-                        .setDateDebut(compte.dateDebut()).setType(compte.type());
+                        .setBalanceInitial(compte.balanceInitial()).setDateDebut(compte.dateDebut())
+                        .setType(compte.type());
         tauxRepository.deleteTauxInterets(compte.id());
         persist(compteEntity);
         for (final TauxInteret taux : compte.tauxInterets().values()) {

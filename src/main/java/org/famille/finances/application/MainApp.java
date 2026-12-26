@@ -21,8 +21,10 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.famille.finances.application.compte.CompteView;
+import org.famille.finances.application.compte.SimulateurPretStage;
 import org.famille.finances.application.configuration.DialogueConfiguration;
 import org.famille.finances.application.configuration.PreferencesFenetreJfx;
+import org.famille.finances.application.configuration.SauvegardeDialogue;
 import org.famille.finances.application.nature.NatureView;
 import org.famille.finances.application.projection.ProjectionsView;
 import org.famille.finances.application.projection.RepartitionDepensesView;
@@ -144,14 +146,11 @@ public class MainApp {
 
         final Button btnNouveauCompte = createMenuButton("➕ Gérer Compte");
         final Button btnNouveauNature = createMenuButton("➕ Gérer Nature");
-        final Button btnSauvegarderComptes = createMenuButton("Sauvegarder Comptes DB");
-        final Button btnRestaurerComptes = createMenuButton("Restaurer Comptes DB");
-        final Button btnZipComptes = createMenuButton("Sauvegarder ZIP DB");
+        final Button btnSauvegardes = createMenuButton("💾 Sauvegarde & Échanges");
         final Button btnQuitter = createMenuButton("Quitter");
         final Button btnChangerConfiguration = createMenuButton("Changer Configuration");
         final Button btnCalculatrice = createMenuButton("🧮 Calculatrice (+/-)");
-        final Button btnExportJson = createMenuButton("Exporter JSON");
-        final Button btnImportJson = createMenuButton("Importer JSON");
+        final Button btnSimulateurPret = createMenuButton("🏦 Simulateur Prêt");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -164,9 +163,8 @@ public class MainApp {
         sidebar.getChildren()
                 .addAll(new Label("Navigation"), btnNavComptes, btnNavNatures, btnNavProjection,
                         btnNavRepartition, new Separator(), new Label("Actions"), btnNouveauCompte,
-                        btnNouveauNature, btnCalculatrice, new Separator(), btnZipComptes,
-                        btnSauvegarderComptes, btnRestaurerComptes, btnExportJson, btnImportJson,
-                        new Separator(), btnChangerConfiguration, btnQuitter);
+                        btnNouveauNature, btnCalculatrice, btnSimulateurPret, new Separator(),
+                        btnSauvegardes, new Separator(), btnChangerConfiguration, btnQuitter);
         root.setLeft(sidebar);
 
         // --- 3. Instanciation des différentes vues ---
@@ -203,14 +201,19 @@ public class MainApp {
         // Le 3ème bouton ouvre une fenêtre modale (pop-up)
         btnNouveauCompte.setOnAction(e -> compteView.gererAjoutCompte(primaryStage));
         btnNouveauNature.setOnAction(e -> natureView.gererAjoutNature(primaryStage));
-        btnSauvegarderComptes.setOnAction(e -> ouvrirPopupExportSql(btnSauvegarderComptes));
-        btnRestaurerComptes.setOnAction(e -> ouvrirPopupImportSql(btnRestaurerComptes));
-        btnZipComptes.setOnAction(e -> ouvrirPopupExportZip(btnZipComptes));
+        btnSauvegardes.setOnAction(e -> new SauvegardeDialogue(primaryStage,
+                () -> ouvrirPopupExportZip(btnSauvegardes),
+                () -> ouvrirPopupExportSql(btnSauvegardes),
+                () -> ouvrirPopupImportSql(btnSauvegardes),
+                () -> ouvrirPopupExportJson(primaryStage),
+                () -> ouvrirPopupImportJson(primaryStage, btnSauvegardes)).showAndWait());
         btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
         btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
         btnCalculatrice.setOnAction(e -> ouvrirCalculatrice(primaryStage));
-        btnExportJson.setOnAction(e -> ouvrirPopupExportJson(primaryStage));
-        btnImportJson.setOnAction(e -> ouvrirPopupImportJson(primaryStage, btnImportJson));
+        btnSimulateurPret.setOnAction(e -> new SimulateurPretStage(primaryStage, compte -> {
+            jfxMetierInterface.creerCompte(compte);
+            compteView.refresh();
+        }).showAndWait());
 
         // --- 5. Configuration de la fenêtre principale (Stage) ---
         final Scene scene = new Scene(root, OutilsJfx.WINDOWS_WIDTH, OutilsJfx.WINDOWS_HEIGHT);
@@ -228,6 +231,53 @@ public class MainApp {
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setStyle(OutilsJfx.BOUTON_STYLE);
         return btn;
+    }
+
+    private void ouvrirPopupExportZip(final Button bouton) {
+        final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
+
+        final FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Exporter une sauvegarde ZIP H2");
+        fileChooser.setInitialFileName(ServiceSauvegardeH2.SAUVEGARDE_FINANCES_ZIP);
+        fileChooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
+                        ServiceSauvegardeH2.EXTENSION_ZIP));
+
+        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
+        if (dossierDefaut.toFile().isDirectory()) {
+            fileChooser.setInitialDirectory(dossierDefaut.toFile());
+        }
+
+        final File fichierChoisi = fileChooser.showSaveDialog(fenetre);
+        if (fichierChoisi == null) {
+            return;
+        }
+
+        final Path cheminZip =
+                serviceSauvegardeH2.construireCheminZip(fichierChoisi, dossierDefaut);
+        bouton.setDisable(true);
+
+        final Task<Path> tache = new Task<>() {
+            @Override
+            protected Path call() throws Exception {
+                return serviceSauvegardeH2.exporterBackupZip(cheminZip);
+            }
+        };
+
+        tache.setOnSucceeded(e -> {
+            bouton.setDisable(false);
+            afficherAlert(Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
+                    "Archive créée :\n" + tache.getValue());
+        });
+
+        tache.setOnFailed(e -> {
+            bouton.setDisable(false);
+            final Throwable ex = tache.getException();
+            afficherAlert(Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
+                    ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP.");
+        });
+
+        Thread.ofVirtual().start(tache);
     }
 
     private void ouvrirPopupExportSql(final Button bouton) {
@@ -324,89 +374,6 @@ public class MainApp {
         Thread.ofVirtual().start(tache);
     }
 
-    private void ouvrirPopupExportZip(final Button bouton) {
-        final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
-
-        final FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Exporter une sauvegarde ZIP H2");
-        fileChooser.setInitialFileName(ServiceSauvegardeH2.SAUVEGARDE_FINANCES_ZIP);
-        fileChooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
-                        ServiceSauvegardeH2.EXTENSION_ZIP));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut.toFile().isDirectory()) {
-            fileChooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File fichierChoisi = fileChooser.showSaveDialog(fenetre);
-        if (fichierChoisi == null) {
-            return;
-        }
-
-        final Path cheminZip =
-                serviceSauvegardeH2.construireCheminZip(fichierChoisi, dossierDefaut);
-        bouton.setDisable(true);
-
-        final Task<Path> tache = new Task<>() {
-            @Override
-            protected Path call() throws Exception {
-                return serviceSauvegardeH2.exporterBackupZip(cheminZip);
-            }
-        };
-
-        tache.setOnSucceeded(e -> {
-            bouton.setDisable(false);
-            afficherAlert(Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
-                    "Archive créée :\n" + tache.getValue());
-        });
-
-        tache.setOnFailed(e -> {
-            bouton.setDisable(false);
-            final Throwable ex = tache.getException();
-            afficherAlert(Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
-                    ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP.");
-        });
-
-        Thread.ofVirtual().start(tache);
-    }
-
-    private synchronized void quitterApplication(final Stage primaryStage) {
-        if (primaryStage != null) {
-            primaryStage.hide();
-        }
-        PreferencesFenetreJfx.sauvegarderTaille(primaryStage, MAIN_WINDOW);
-        Log.debugf("Exit");
-        Quarkus.asyncExit();
-    }
-
-    private void changerConfiguration(final Stage primaryStage) {
-        final Runnable nettoyage = () -> {
-            if (jfxMetierInterface != null) {
-                jfxMetierInterface.forcerNettoyagePerequationsAutomatiques();
-            }
-            if (statistiquesDepensesNatureService != null) {
-                statistiquesDepensesNatureService.viderCache();
-            }
-            if (calculDeltaAjustement != null) {
-                calculDeltaAjustement.viderCache();
-            }
-        };
-        new DialogueConfiguration(primaryStage, financesConfig, configurationFinancesService,
-                sauvegardeConfigurationService, redemarrageApplicationService,
-                nettoyage).showAndWait();
-    }
-
-    private void ouvrirCalculatrice(final Stage primaryStage) {
-        if (calculatriceDialog == null) {
-            calculatriceDialog = new CalculatriceSoldeDialog(primaryStage, null);
-        }
-        if (!calculatriceDialog.isShowing()) {
-            calculatriceDialog.show();
-        }
-        calculatriceDialog.toFront();
-    }
-
     private void ouvrirPopupExportJson(final Stage owner) {
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter le budget en JSON");
@@ -429,9 +396,9 @@ public class MainApp {
         final Task<Path> tache = new Task<>() {
             @Override
             protected Path call() throws Exception {
-                final Path cible = choisi.toPath().toString().endsWith(JSON_EXTENSION)
-                        ? choisi.toPath()
-                        : Path.of(choisi.toPath() + JSON_EXTENSION);
+                final Path cible =
+                        choisi.toPath().toString().endsWith(JSON_EXTENSION) ? choisi.toPath() :
+                                Path.of(choisi.toPath() + JSON_EXTENSION);
                 return exportJsonService.exportToFile(cible);
             }
         };
@@ -443,18 +410,12 @@ public class MainApp {
             } catch (final IOException _) {
                 // Ignore
             }
-            afficherAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Export JSON",
-                    "Export terminé :\n" + out + "\nTaille : " + taille + " octets"
-            );
+            afficherAlert(Alert.AlertType.INFORMATION, "Export JSON",
+                    "Export terminé :\n" + out + "\nTaille : " + taille + " octets");
         });
-        tache.setOnFailed(ev -> afficherAlert(
-                Alert.AlertType.ERROR,
-                "Erreur export JSON",
+        tache.setOnFailed(ev -> afficherAlert(Alert.AlertType.ERROR, "Erreur export JSON",
                 tache.getException() != null ? tache.getException().getMessage() :
-                        "Erreur inconnue."
-        ));
+                        "Erreur inconnue."));
         new Thread(tache, "export-json-jfx").start();
     }
 
@@ -496,24 +457,53 @@ public class MainApp {
             } catch (final RuntimeException ex) {
                 Log.error("Rafraichissement UI apres import JSON en erreur", ex);
             }
-            afficherAlert(
-                    Alert.AlertType.INFORMATION,
-                    "Import JSON",
-                    "Sauvegarde auto :\n" + outcome.backupZip()
-                            + "\n\nImporté (" + choisi.getName() + ") :\n"
-                            + outcome.report().formatResume()
-            );
+            afficherAlert(Alert.AlertType.INFORMATION, "Import JSON",
+                    "Sauvegarde auto :\n" + outcome.backupZip() + "\n\nImporté (" +
+                            choisi.getName() + ") :\n" + outcome.report().formatResume());
         });
         tache.setOnFailed(ev -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(
-                    Alert.AlertType.ERROR,
-                    "Erreur import JSON",
-                    ex != null ? ex.getMessage() : "Erreur inconnue."
-            );
+            afficherAlert(Alert.AlertType.ERROR, "Erreur import JSON",
+                    ex != null ? ex.getMessage() : "Erreur inconnue.");
         });
         new Thread(tache, "import-json-jfx").start();
+    }
+
+    private synchronized void quitterApplication(final Stage primaryStage) {
+        if (primaryStage != null) {
+            primaryStage.hide();
+        }
+        PreferencesFenetreJfx.sauvegarderTaille(primaryStage, MAIN_WINDOW);
+        Log.debugf("Exit");
+        Quarkus.asyncExit();
+    }
+
+    private void changerConfiguration(final Stage primaryStage) {
+        final Runnable nettoyage = () -> {
+            if (jfxMetierInterface != null) {
+                jfxMetierInterface.forcerNettoyagePerequationsAutomatiques();
+            }
+            if (statistiquesDepensesNatureService != null) {
+                statistiquesDepensesNatureService.viderCache();
+            }
+            if (calculDeltaAjustement != null) {
+                calculDeltaAjustement.viderCache();
+            }
+        };
+        new DialogueConfiguration(primaryStage, financesConfig, configurationFinancesService,
+                sauvegardeConfigurationService, redemarrageApplicationService,
+                nettoyage).showAndWait();
+    }
+
+    private void ouvrirCalculatrice(final Stage primaryStage) {
+        if (calculatriceDialog == null) {
+            calculatriceDialog = new CalculatriceSoldeDialog(primaryStage, null);
+        }
+        if (!calculatriceDialog.isShowing()) {
+            calculatriceDialog.show();
+        }
+        calculatriceDialog.toFront();
     }
 
     private void controleTaille(final Stage primaryStage) {

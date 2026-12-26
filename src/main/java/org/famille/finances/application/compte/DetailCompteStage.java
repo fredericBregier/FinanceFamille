@@ -226,7 +226,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
     @Override
     protected VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
                                                   final boolean duplicate) {
-        return new VirementDialog(this, comptes, idCompte, operationToEdit, duplicate,
+        return new VirementDialog(this, comptes, natures, idCompte, operationToEdit, duplicate,
                 dateParDefautPourMoisCourant());
     }
 
