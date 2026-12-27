@@ -31,6 +31,7 @@ import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
@@ -271,9 +272,17 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                 super.updateItem(montant, empty);
                 if (empty || montant == null) {
                     setText(null);
+                    setStyle("");
                 } else {
                     setText(OutilsJfx.decimalFormat().format(montant));
-                    setStyle(FX_ALIGNMENT_MONTANT);
+                    if (montant.compareTo(BigDecimal.ZERO) < 0) {
+                        setStyle(
+                            "-fx-alignment: CENTER-RIGHT; -fx-text-fill: #9b1c1c; " +
+                            "-fx-background-color: #fde8e8; -fx-font-weight: bold;"
+                        );
+                    } else {
+                        setStyle(FX_ALIGNMENT_MONTANT);
+                    }
                 }
             }
         });

@@ -16,7 +16,9 @@ import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
+import javafx.animation.PauseTransition;
 import javafx.scene.control.Alert;
+import javafx.util.Duration;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -92,7 +94,7 @@ public class ProjectionsView {
     private final Spinner<Integer> spinnerNbAnnees;
     private final ToggleButton btnModeTableau = new ToggleButton("Tableau");
     private final ToggleButton btnModeGraphe = new ToggleButton("Graphe");
-    private final Button btnCalculer = new Button("Actualiser la projection");
+    private final PauseTransition debounceCalcul = new PauseTransition(Duration.millis(180));
     private final Button btnExportPng = new Button("Export PNG");
     private final Button btnToutCocher = new Button("Tout cocher");
     private final Button btnUnSeulCompte = new Button("Un seul compte");
@@ -175,15 +177,26 @@ public class ProjectionsView {
 
         spinnerAnnee.setDisable(true);
         spinnerNbAnnees.setDisable(true);
+        debounceCalcul.setOnFinished(ev -> lancerCalculProjection());
         comboPeriode.valueProperty().addListener((obs, oldVal, newVal) -> {
             spinnerAnnee.setDisable(newVal != ModePeriode.ANNEE_FUTURE);
             spinnerNbAnnees.setDisable(newVal != ModePeriode.PLURIANNUEL);
+            planifierCalculProjection();
+        });
+        spinnerAnnee.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (comboPeriode.getValue() == ModePeriode.ANNEE_FUTURE) {
+                planifierCalculProjection();
+            }
+        });
+        spinnerNbAnnees.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (comboPeriode.getValue() == ModePeriode.PLURIANNUEL) {
+                planifierCalculProjection();
+            }
         });
 
         final ToggleGroup groupeMode = new ToggleGroup();
         btnModeTableau.setMinWidth(Region.USE_PREF_SIZE);
         btnModeGraphe.setMinWidth(Region.USE_PREF_SIZE);
-        btnCalculer.setMinWidth(Region.USE_PREF_SIZE);
         btnModeTableau.setToggleGroup(groupeMode);
         btnModeGraphe.setToggleGroup(groupeMode);
         btnModeTableau.setSelected(true);
@@ -196,7 +209,6 @@ public class ProjectionsView {
             appliquerModeAffichage(newT == btnModeTableau);
         });
 
-        btnCalculer.setOnAction(e -> lancerCalculProjection());
         btnExportPng.setOnAction(e -> exporterGraphePng());
 
         btnToutCocher.setOnAction(e -> {
@@ -217,7 +229,7 @@ public class ProjectionsView {
         final HBox ligneActions = new HBox(OutilsJfx.SPACING);
         ligneActions.setAlignment(Pos.CENTER_LEFT);
         ligneActions.getChildren()
-                .addAll(new Label("Affichage :"), btnModeTableau, btnModeGraphe, btnCalculer,
+                .addAll(new Label("Affichage :"), btnModeTableau, btnModeGraphe,
                         btnExportPng);
 
         final VBox barre = new VBox(OutilsJfx.SPACING);
@@ -288,6 +300,7 @@ public class ProjectionsView {
                     ? compte.type() != TypeCompte.EMPRUNT
                     : anciensCoches.contains(compte.id());
             cb.setSelected(selectionParDefaut);
+            cb.selectedProperty().addListener((obs, oldVal, newVal) -> planifierCalculProjection());
             casesComptes.put(compte.id(), cb);
             ligneCases.getChildren().add(cb);
         }
@@ -353,6 +366,10 @@ public class ProjectionsView {
         };
     }
 
+    private void planifierCalculProjection() {
+        debounceCalcul.playFromStart();
+    }
+
     private void lancerCalculProjection() {
         final Set<Long> comptesIds = getComptesSelectionnes();
         if (comptesIds.isEmpty()) {
@@ -371,7 +388,6 @@ public class ProjectionsView {
         final YearMonth moisDebut = bornes[0];
         final YearMonth moisFin = bornes[1];
 
-        btnCalculer.setDisable(true);
         final Task<List<PointProjectionMensuel>> task = new Task<>() {
             @Override
             protected List<PointProjectionMensuel> call() {
@@ -380,7 +396,6 @@ public class ProjectionsView {
         };
 
         task.setOnSucceeded(e -> {
-            btnCalculer.setDisable(false);
             final List<PointProjectionMensuel> points =
                     serviceProjection.trierPoints(task.getValue());
             lignesProjection.setAll(points);
@@ -391,7 +406,6 @@ public class ProjectionsView {
         });
 
         task.setOnFailed(e -> {
-            btnCalculer.setDisable(false);
             final Throwable ex = task.getException();
             final Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Erreur de projection");
