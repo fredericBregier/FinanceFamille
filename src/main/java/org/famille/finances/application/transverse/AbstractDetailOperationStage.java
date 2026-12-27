@@ -167,7 +167,13 @@ public abstract class AbstractDetailOperationStage extends Stage {
             syncPickers.run();
             updateView.run();
         });
-        creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext);
+        final Button btnToday = new Button("Mois courant");
+        btnToday.setOnAction(e -> {
+            anneeMoisCourant = YearMonth.now(Clock.systemDefaultZone());
+            syncPickers.run();
+            updateView.run();
+        });
+        creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext, cmbMonth, spnYear, btnToday);
 
         afficherNomDuMois(lblMonthYear);
 
@@ -181,6 +187,20 @@ public abstract class AbstractDetailOperationStage extends Stage {
             // Déclenchement du rechargement des données à chaque changement de mois
             chargerOperations();
         };
+    }
+
+    protected void creerNavigateurMois(final HBox navBar, final Button btnPrevious,
+                                        final Label lblMonthYear, final Button btnNext,
+                                        final ComboBox<Month> cmbMonth,
+                                        final Spinner<Integer> spnYear,
+                                        final Button btnToday) {
+        creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext);
+        if (cmbMonth != null && spnYear != null) {
+            navBar.getChildren().addAll(new Label("Mois:"), cmbMonth, new Label("Année:"), spnYear);
+        }
+        if (btnToday != null) {
+            navBar.getChildren().add(btnToday);
+        }
     }
 
     protected abstract void creerNavigateurMois(final HBox navBar, final Button btnPrevious,
