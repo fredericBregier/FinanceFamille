@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -30,6 +31,7 @@ import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +50,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
     private final Map<Long, Nature> mapNature = new HashMap<>();
     private long idCompte;
     private BigDecimal initialBalance;
+    private boolean vueAnnuelle = false;
 
     // Le constructeur reçoit directement l'ID
     public DetailCompteStage(final long idCompte, final List<Compte> comptes,
@@ -111,23 +114,99 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                 .orElse(comptes.getFirst());
         accountCombo.setValue(compte);
         idCompte = compte.id();
+        final ToggleButton btnModePeriode = new ToggleButton("Vue annuelle");
+        btnModePeriode.setSelected(false);
+        btnModePeriode.setOnAction(e -> {
+            vueAnnuelle = btnModePeriode.isSelected();
+            btnModePeriode.setText(vueAnnuelle ? "Vue mensuelle" : "Vue annuelle");
+            appliquerEtatNavigationPeriode();
+            rafraichirAffichagePeriode();
+        });
         navBar.getChildren()
-                .addAll(new Label("Compte:"), accountCombo, btnPrevious, lblMonthYear, btnNext);
+                .addAll(new Label("Compte:"), accountCombo, btnPrevious, lblMonthYear, btnNext,
+                        btnModePeriode);
+        appliquerEtatNavigationPeriode();
+    }
+
+    private void appliquerEtatNavigationPeriode() {
+        if (monthPicker != null) {
+            monthPicker.setDisable(vueAnnuelle);
+            monthPicker.setVisible(!vueAnnuelle);
+            monthPicker.setManaged(!vueAnnuelle);
+        }
+        if (prevPeriodButton != null) {
+            prevPeriodButton.setText(vueAnnuelle ? "◀ Année préc." : "◀ Précédent");
+        }
+        if (nextPeriodButton != null) {
+            nextPeriodButton.setText(vueAnnuelle ? "Année suiv. ▶" : "Suivant ▶");
+        }
+    }
+
+    @Override
+    protected void deplacerPeriodePrecedente() {
+        if (vueAnnuelle) {
+            anneeMoisCourant = anneeMoisCourant.minusYears(1);
+        } else {
+            super.deplacerPeriodePrecedente();
+        }
+    }
+
+    @Override
+    protected void deplacerPeriodeSuivante() {
+        if (vueAnnuelle) {
+            anneeMoisCourant = anneeMoisCourant.plusYears(1);
+        } else {
+            super.deplacerPeriodeSuivante();
+        }
+    }
+
+    @Override
+    protected String formaterLibellePeriode() {
+        if (vueAnnuelle) {
+            return "Année " + anneeMoisCourant.getYear();
+        }
+        return super.formaterLibellePeriode();
     }
 
     @Override
     protected void chargerOperations() {
-        final LocalDate startDate = anneeMoisCourant.atDay(1);
-        final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
+        if (!vueAnnuelle) {
+            final LocalDate startDate = anneeMoisCourant.atDay(1);
+            final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
 
-        // 💡 Via repository :
-        final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
-        initialBalance = perequation.montantReel();
-        final List<OperationAffichage> operationAffichages =
-                calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
+            // 💡 Via repository :
+            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
+            initialBalance = perequation.montantReel();
+            final List<OperationAffichage> operationAffichages =
+                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
 
-        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
-        operationsList.setAll(operationAffichages);
+            // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
+            operationsList.setAll(operationAffichages);
+            return;
+        }
+
+        final int annee = anneeMoisCourant.getYear();
+        final List<OperationAffichage> operationsAnnee = new java.util.ArrayList<>();
+        for (int mois = 1; mois <= 12; mois++) {
+            final YearMonth ym = YearMonth.of(annee, mois);
+            final LocalDate startDate = ym.atDay(1);
+            final LocalDate endDate = ym.atEndOfMonth();
+            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
+            if (mois == 1) {
+                initialBalance = perequation.montantReel();
+            }
+            final List<OperationAffichage> opsMois =
+                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
+            for (final OperationAffichage op : opsMois) {
+                final boolean estSoldeDebutFictif =
+                        op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE;
+                if (mois > 1 && estSoldeDebutFictif) {
+                    continue;
+                }
+                operationsAnnee.add(op);
+            }
+        }
+        operationsList.setAll(operationsAnnee);
     }
 
     @Override

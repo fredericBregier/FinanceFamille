@@ -78,6 +78,13 @@ public abstract class AbstractDetailOperationStage extends Stage {
     protected final CalculDeltaAjustement calculDeltaAjustement;
     protected final VirementService virementService;
     protected YearMonth anneeMoisCourant = YearMonth.now(Clock.systemDefaultZone());
+    protected ComboBox<Month> monthPicker;
+    protected Spinner<Integer> yearPicker;
+    protected Label monthYearLabel;
+    protected Button prevPeriodButton;
+    protected Button nextPeriodButton;
+    private Runnable syncPickersAction;
+    private Runnable updateViewAction;
 
     protected AbstractDetailOperationStage(final List<Compte> comptes, final List<Nature> natures,
                                            final JfxMetierInterface jfxMetierInterface,
@@ -108,8 +115,12 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
         final Label lblMonthYear = new Label();
         lblMonthYear.setStyle(FX_FONT_MOIS);
+        this.monthYearLabel = lblMonthYear;
+        this.prevPeriodButton = btnPrevious;
+        this.nextPeriodButton = btnNext;
 
         final ComboBox<Month> cmbMonth = new ComboBox<>();
+        this.monthPicker = cmbMonth;
         cmbMonth.getItems().addAll(Month.values());
         cmbMonth.setValue(anneeMoisCourant.getMonth());
         cmbMonth.setConverter(new StringConverter<>() {
@@ -129,6 +140,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final int anneeMax = Math.max(anneeCourante + 100, anneeMoisCourant.getYear());
         final Spinner<Integer> spnYear =
                 new Spinner<>(anneeMin, anneeMax, anneeMoisCourant.getYear());
+        this.yearPicker = spnYear;
         spnYear.setEditable(true);
         spnYear.setPrefWidth(88);
 
@@ -138,9 +150,11 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 spnYear.getValueFactory().setValue(anneeMoisCourant.getYear());
             }
         };
+        this.syncPickersAction = syncPickers;
 
         // Fonction pour mettre à jour le texte du label et recharger les données
         final Runnable updateView = getUpdateViewRunnable(lblMonthYear);
+        this.updateViewAction = updateView;
 
         cmbMonth.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null && newVal != anneeMoisCourant.getMonth()) {
@@ -157,13 +171,13 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
         // Actions des boutons
         btnPrevious.setOnAction(e -> {
-            anneeMoisCourant = anneeMoisCourant.minusMonths(1);
+            deplacerPeriodePrecedente();
             syncPickers.run();
             updateView.run();
         });
 
         btnNext.setOnAction(e -> {
-            anneeMoisCourant = anneeMoisCourant.plusMonths(1);
+            deplacerPeriodeSuivante();
             syncPickers.run();
             updateView.run();
         });
@@ -206,13 +220,35 @@ public abstract class AbstractDetailOperationStage extends Stage {
     protected abstract void creerNavigateurMois(final HBox navBar, final Button btnPrevious,
                                                 final Label lblMonthYear, final Button btnNext);
 
-    private void afficherNomDuMois(final Label lblMonthYear) {
-        // Formatage lisible en français (ex: "novembre 2026")
+    protected void deplacerPeriodePrecedente() {
+        anneeMoisCourant = anneeMoisCourant.minusMonths(1);
+    }
+
+    protected void deplacerPeriodeSuivante() {
+        anneeMoisCourant = anneeMoisCourant.plusMonths(1);
+    }
+
+    protected void rafraichirAffichagePeriode() {
+        if (monthYearLabel != null) {
+            afficherNomDuMois(monthYearLabel);
+        }
+        if (syncPickersAction != null) {
+            syncPickersAction.run();
+        }
+        if (updateViewAction != null) {
+            updateViewAction.run();
+        }
+    }
+
+    protected String formaterLibellePeriode() {
         final String monthName =
                 anneeMoisCourant.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE);
-        lblMonthYear.setText(
-                monthName.substring(0, 1).toUpperCase() + monthName.substring(1) + " " +
-                        anneeMoisCourant.getYear());
+        return monthName.substring(0, 1).toUpperCase() + monthName.substring(1) + " " +
+                anneeMoisCourant.getYear();
+    }
+
+    private void afficherNomDuMois(final Label lblMonthYear) {
+        lblMonthYear.setText(formaterLibellePeriode());
     }
 
     protected abstract void chargerOperations();
