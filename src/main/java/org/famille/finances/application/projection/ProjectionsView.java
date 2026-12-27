@@ -635,7 +635,7 @@ public class ProjectionsView {
 
     private void exporterGraphePng() {
         final Node cible = btnModeGraphe.isSelected() ? lineChart : tableView;
-        final String horodatage = java.time.LocalDateTime.now()
+        final String horodatage = java.time.LocalDateTime.now(Clock.systemDefaultZone())
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter la projection en PNG");

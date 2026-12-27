@@ -58,7 +58,7 @@ public class ImportJsonService {
         }
         try {
             return new BigDecimal(text);
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException _) {
             LOGGER.log(Level.WARNING, "Décimal invalide ignoré : {0}", text);
             return fallback;
         }
@@ -74,7 +74,7 @@ public class ImportJsonService {
         }
         try {
             return LocalDate.parse(text);
-        } catch (final DateTimeParseException ex) {
+        } catch (final DateTimeParseException _) {
             LOGGER.log(Level.WARNING, "LocalDate invalide ignorée : {0}", text);
             return null;
         }
@@ -119,7 +119,7 @@ public class ImportJsonService {
         }
         try {
             return UUID.fromString(text);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException _) {
             LOGGER.log(Level.WARNING, "UUID invalide ignoré : {0}", text);
             return null;
         }

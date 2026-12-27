@@ -39,8 +39,6 @@ import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -373,8 +371,6 @@ public class RepartitionDepensesView extends BorderPane {
             return;
         }
 
-        final DecimalFormatSymbols symbolesFr = DecimalFormatSymbols.getInstance(Locale.FRANCE);
-        final DecimalFormat formatMontant = new DecimalFormat("#,##0.00", symbolesFr);
         final NumberFormat formatPourcent = NumberFormat.getNumberInstance(Locale.FRANCE);
         formatPourcent.setMinimumFractionDigits(1);
         formatPourcent.setMaximumFractionDigits(1);
@@ -449,7 +445,7 @@ public class RepartitionDepensesView extends BorderPane {
 
     private void exporterRepartitionPng() {
         final Node cible = pieChart != null ? pieChart : zoneGraphique;
-        final String horodatage = java.time.LocalDateTime.now()
+        final String horodatage = java.time.LocalDateTime.now(Clock.systemDefaultZone())
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter la répartition en PNG");
