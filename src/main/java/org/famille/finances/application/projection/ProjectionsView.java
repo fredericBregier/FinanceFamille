@@ -11,6 +11,7 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
@@ -28,20 +29,27 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.LigneProjectionMensuelle;
 import org.famille.finances.metier.dto.PointProjectionMensuel;
+import org.famille.finances.metier.dto.TypeCompte;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.ServiceProjection;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Clock;
@@ -85,6 +93,7 @@ public class ProjectionsView {
     private final ToggleButton btnModeTableau = new ToggleButton("Tableau");
     private final ToggleButton btnModeGraphe = new ToggleButton("Graphe");
     private final Button btnCalculer = new Button("Actualiser la projection");
+    private final Button btnExportPng = new Button("Export PNG");
     private final Button btnToutCocher = new Button("Tout cocher");
     private final Button btnUnSeulCompte = new Button("Un seul compte");
 
@@ -107,6 +116,23 @@ public class ProjectionsView {
         spinnerAnnee = new Spinner<>(configurationFinancesService.getMinAnneeProjection(),
                 configurationFinancesService.getMaxAnneeProjection(),
                 LocalDate.now(clock).getYear() + 1);
+    }
+
+    private static File dossierExportParDefaut() {
+        final String home = System.getProperty("user.home");
+        if (home == null || home.isBlank()) {
+            return null;
+        }
+        final File homeDir = new File(home);
+        final List<String> candidats =
+                List.of("Pictures", "Images", "Downloads", "Téléchargements");
+        for (final String nom : candidats) {
+            final File dir = new File(homeDir, nom);
+            if (dir.isDirectory() && dir.canWrite()) {
+                return dir;
+            }
+        }
+        return homeDir.isDirectory() ? homeDir : null;
     }
 
     public VBox creerProjectionsView() {
@@ -171,6 +197,7 @@ public class ProjectionsView {
         });
 
         btnCalculer.setOnAction(e -> lancerCalculProjection());
+        btnExportPng.setOnAction(e -> exporterGraphePng());
 
         btnToutCocher.setOnAction(e -> {
             casesComptes.values().forEach(cb -> cb.setSelected(true));
@@ -190,7 +217,8 @@ public class ProjectionsView {
         final HBox ligneActions = new HBox(OutilsJfx.SPACING);
         ligneActions.setAlignment(Pos.CENTER_LEFT);
         ligneActions.getChildren()
-                .addAll(new Label("Affichage :"), btnModeTableau, btnModeGraphe, btnCalculer);
+                .addAll(new Label("Affichage :"), btnModeTableau, btnModeGraphe, btnCalculer,
+                        btnExportPng);
 
         final VBox barre = new VBox(OutilsJfx.SPACING);
         barre.getChildren().addAll(lignePeriode, ligneActions);
@@ -256,7 +284,10 @@ public class ProjectionsView {
             final String couleurHex = PaletteCompte.couleurHexPourCompte(compte.id());
             couleurParNomCompte.putIfAbsent(compte.nom(), couleurHex);
             final CheckBox cb = new CheckBox(compte.nom());
-            cb.setSelected(anciensCoches.isEmpty() || anciensCoches.contains(compte.id()));
+            final boolean selectionParDefaut = anciensCoches.isEmpty()
+                    ? compte.type() != TypeCompte.EMPRUNT
+                    : anciensCoches.contains(compte.id());
+            cb.setSelected(selectionParDefaut);
             casesComptes.put(compte.id(), cb);
             ligneCases.getChildren().add(cb);
         }
@@ -600,5 +631,44 @@ public class ProjectionsView {
                 setStyle("-fx-text-fill: " + couleurHex + "; " + poids);
             }
         };
+    }
+
+    private void exporterGraphePng() {
+        final Node cible = btnModeGraphe.isSelected() ? lineChart : tableView;
+        final String horodatage = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        final FileChooser chooser = new FileChooser();
+        chooser.setTitle("Exporter la projection en PNG");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png")
+        );
+        final File dossierInitial = dossierExportParDefaut();
+        if (dossierInitial != null) {
+            chooser.setInitialDirectory(dossierInitial);
+        }
+        chooser.setInitialFileName("projections_" + horodatage + ".png");
+        final File fichier = chooser.showSaveDialog(
+                cible.getScene() != null ? cible.getScene().getWindow() : null);
+        if (fichier == null) {
+            return;
+        }
+        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png")
+                ? fichier
+                : new File(fichier.getParentFile(), fichier.getName() + ".png");
+        try {
+            final WritableImage snapshot = cible.snapshot(new SnapshotParameters(), null);
+            final int w = (int) Math.max(1, snapshot.getWidth());
+            final int h = (int) Math.max(1, snapshot.getHeight());
+            final BufferedImage buffered = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            final var reader = snapshot.getPixelReader();
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    buffered.setRGB(x, y, reader.getArgb(x, y));
+                }
+            }
+            ImageIO.write(buffered, "png", cibleFichier);
+        } catch (final IOException ex) {
+            OutilsJfx.showAlert("Export PNG", "Impossible d'exporter l'image : " + ex.getMessage());
+        }
     }
 }

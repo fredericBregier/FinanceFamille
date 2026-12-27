@@ -3,7 +3,9 @@ package org.famille.finances.backend.compte;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
 import org.famille.finances.metier.dto.TypeCompte;
 import org.famille.finances.metier.outils.GestionEuros;
 
@@ -13,7 +15,8 @@ import java.time.LocalDate;
 @Entity
 public class CompteEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "compte_seq")
+    @SequenceGenerator(name = "compte_seq", sequenceName = "CompteEntity_SEQ", allocationSize = 1)
     long id;
     String nom;
     @Column(nullable = false)

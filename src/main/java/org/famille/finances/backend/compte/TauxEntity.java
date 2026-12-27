@@ -3,8 +3,10 @@ package org.famille.finances.backend.compte;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import org.famille.finances.metier.outils.GestionEuros;
 
@@ -15,7 +17,8 @@ import java.time.LocalDate;
 @Table(indexes = {@Index(name = "idx_taux_idcompte_date", columnList = "idcompte, dateTaux")})
 public class TauxEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "taux_seq")
+    @SequenceGenerator(name = "taux_seq", sequenceName = "TauxEntity_SEQ", allocationSize = 1)
     long id;
     @Column(name = "idcompte", nullable = false, columnDefinition = "BIGINT REFERENCES " +
             "CompteEntity(id) ON DELETE CASCADE")

@@ -37,7 +37,8 @@ public class CompteDialog extends Dialog<Compte> {
     private final TextField nameField = new TextField();
     private final TextField balanceField = new TextField("0.0");
     private final ComboBox<TypeCompte> typeComboBox = new ComboBox<>();
-    private final DatePicker compteDatePicker = new DatePicker();
+    private final DatePicker compteDatePicker =
+            OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final Label tauxActuelLabel = new Label();
     private final TreeMap<LocalDate, TauxInteret> tauxParDate = new TreeMap<>();
     private LocalDate datePlusAncienneModifTaux = null;

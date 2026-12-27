@@ -41,7 +41,8 @@ public class OperationDialog extends Dialog<OperationAffichage> {
     private final ComboBox<TypeFrequence> frequenceComboBox = new ComboBox<>();
     private final Spinner<Integer> frequenceCountSpinner = new Spinner<>(1, 120, 1);
     private final ComboBox<Nature> natureComboBox = new ComboBox<>();
-    private final DatePicker datePicker = new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
+    private final DatePicker datePicker =
+            OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final DatePicker datePickerFin =
             new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final Long existingOperationId; // null si création, id si édition

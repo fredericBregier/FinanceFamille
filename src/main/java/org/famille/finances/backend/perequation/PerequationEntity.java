@@ -3,8 +3,10 @@ package org.famille.finances.backend.perequation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import org.famille.finances.metier.dto.TypeTransaction;
 import org.famille.finances.metier.outils.GestionEuros;
@@ -17,7 +19,9 @@ import java.time.LocalDate;
         @Index(name = "idx_perequations_idcompte_type_date", columnList = "idcompte, type, date")})
 public class PerequationEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "perequation_seq")
+    @SequenceGenerator(name = "perequation_seq", sequenceName = "PEREQUATIONENTITY_SEQ",
+            allocationSize = 1)
     long id;
     @Column(name = "idcompte", nullable = false, columnDefinition = "BIGINT REFERENCES " +
             "CompteEntity(id) ON DELETE CASCADE")

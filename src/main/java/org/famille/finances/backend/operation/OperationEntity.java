@@ -3,8 +3,10 @@ package org.famille.finances.backend.operation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import org.famille.finances.metier.dto.TypeFrequence;
 import org.famille.finances.metier.dto.TypeTransaction;
@@ -19,7 +21,9 @@ import java.util.UUID;
         @Index(name = "idx_operations_idnature_debut", columnList = "idnature, debut")})
 public class OperationEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "operation_seq")
+    @SequenceGenerator(name = "operation_seq", sequenceName = "OperationEntity_SEQ",
+            allocationSize = 1)
     long id;
     @Column(name = "idcompte", nullable = false, columnDefinition = "BIGINT REFERENCES " +
             "CompteEntity(id) ON DELETE CASCADE")

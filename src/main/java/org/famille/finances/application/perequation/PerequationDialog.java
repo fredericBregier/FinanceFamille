@@ -32,7 +32,8 @@ public class PerequationDialog extends Dialog<Perequation> {
 
     private final TextField labelField = new TextField("Péréquation de solde");
     private final TextField montantField = new TextField();
-    private final DatePicker datePicker = new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
+    private final DatePicker datePicker =
+            OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final ComboBox<Compte> accountComboBox = new ComboBox<>();
 
     public PerequationDialog(final Stage ownerStage, final long idCompte,

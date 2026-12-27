@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.famille</groupId>
     <artifactId>finance-famille</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <name>FinanceFamille</name>
 
     <properties>
@@ -82,7 +82,7 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-vertx-http</artifactId>
             <!-- mettre dev pour le dev-ui -->
-            <scope>test</scope>
+            <scope>dev</scope>
         </dependency>
     </dependencies>
 

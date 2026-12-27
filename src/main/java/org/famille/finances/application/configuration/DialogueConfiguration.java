@@ -208,7 +208,10 @@ public class DialogueConfiguration extends Dialog<Void> {
             });
         });
         final Label lblSecours = new Label("Dernier recours :");
-        lblSecours.setStyle("-fx-text-fill: -fx-text-muted-color;");
+        lblSecours.getStyleClass().add("text-muted");
+        lblSecours.setStyle(
+                "-fx-text-fill: #6c757d;"); // Couleur atténuée explicite pour éviter le warning
+        // CSS JavaFX
         final VBox ongletGraphiquesContenu = new VBox(SPACING, grilleGraphiques,
                 new Separator(), new HBox(SPACING, lblSecours, btnForcerNettoyage));
         ongletGraphiquesContenu.setPadding(new Insets(TOP_RIGHT_BOTTOM_LEFT));

@@ -442,7 +442,7 @@ public class MainApp {
             protected ImportOutcome call() throws Exception {
                 final Path backupZip = serviceSauvegardeH2.sauvegarderAutoZipAvecRotation();
                 final ImportJsonService.ImportReport report =
-                        importJsonService.importFromFile(choisi.toPath(), true);
+                        importJsonService.importFromFile(choisi.toPath());
                 return new ImportOutcome(backupZip, report);
             }
         };

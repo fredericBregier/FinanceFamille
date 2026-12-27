@@ -10,24 +10,33 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.chart.PieChart;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.FileChooser;
 import javafx.util.Duration;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
+import org.famille.finances.metier.outils.GestionEuros;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -79,6 +88,23 @@ public class RepartitionDepensesView extends BorderPane {
         this.configurationFinancesService = configurationFinancesService;
     }
 
+    private static File dossierExportParDefaut() {
+        final String home = System.getProperty("user.home");
+        if (home == null || home.isBlank()) {
+            return null;
+        }
+        final File homeDir = new File(home);
+        final List<String> candidats =
+                List.of("Pictures", "Images", "Downloads", "Téléchargements");
+        for (final String nom : candidats) {
+            final File dir = new File(homeDir, nom);
+            if (dir.isDirectory() && dir.canWrite()) {
+                return dir;
+            }
+        }
+        return homeDir.isDirectory() ? homeDir : null;
+    }
+
     public BorderPane creerRepartitionView() {
         setPadding(new Insets(OutilsJfx.TOP_RIGHT_BOTTOM_LEFT));
         setTop(construireBarreFiltres());
@@ -121,9 +147,11 @@ public class RepartitionDepensesView extends BorderPane {
         final Region espaceur = new Region();
         HBox.setHgrow(espaceur, Priority.ALWAYS);
 
+        final Button btnExportPng = new Button("Export PNG");
+        btnExportPng.setOnAction(e -> exporterRepartitionPng());
         barre.getChildren()
                 .addAll(new Label("Année :"), comboAnnee, new Label("Compte :"), comboCompte,
-                        espaceur, indicateurChargement, labelStatut);
+                        espaceur, btnExportPng, indicateurChargement, labelStatut);
         return barre;
     }
 
@@ -356,8 +384,9 @@ public class RepartitionDepensesView extends BorderPane {
             final BigDecimal pourcentage = montant.multiply(BigDecimal.valueOf(100))
                     .divide(total, 1, RoundingMode.HALF_UP);
 
-            final String texte = slice.getName() + "\nMontant : " + formatMontant.format(montant) +
-                    " €\nPart : " + formatPourcent.format(pourcentage) + " %";
+            final String texte =
+                    slice.getName() + "\nMontant : " + GestionEuros.formaterMontant(montant) +
+                            " €\nPart : " + formatPourcent.format(pourcentage) + " %";
 
             final Tooltip tooltip = new Tooltip(texte);
             tooltip.setShowDelay(Duration.millis(120));
@@ -416,5 +445,44 @@ public class RepartitionDepensesView extends BorderPane {
             }
         }
         executor.shutdownNow();
+    }
+
+    private void exporterRepartitionPng() {
+        final Node cible = pieChart != null ? pieChart : zoneGraphique;
+        final String horodatage = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        final FileChooser chooser = new FileChooser();
+        chooser.setTitle("Exporter la répartition en PNG");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png")
+        );
+        final File dossierInitial = dossierExportParDefaut();
+        if (dossierInitial != null) {
+            chooser.setInitialDirectory(dossierInitial);
+        }
+        chooser.setInitialFileName("repartition_" + horodatage + ".png");
+        final File fichier = chooser.showSaveDialog(
+                cible.getScene() != null ? cible.getScene().getWindow() : null);
+        if (fichier == null) {
+            return;
+        }
+        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png")
+                ? fichier
+                : new File(fichier.getParentFile(), fichier.getName() + ".png");
+        try {
+            final WritableImage snapshot = cible.snapshot(new SnapshotParameters(), null);
+            final int w = (int) Math.max(1, snapshot.getWidth());
+            final int h = (int) Math.max(1, snapshot.getHeight());
+            final BufferedImage buffered = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            final var reader = snapshot.getPixelReader();
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    buffered.setRGB(x, y, reader.getArgb(x, y));
+                }
+            }
+            ImageIO.write(buffered, "png", cibleFichier);
+        } catch (final IOException ex) {
+            OutilsJfx.showAlert("Export PNG", "Impossible d'exporter l'image : " + ex.getMessage());
+        }
     }
 }

@@ -3,12 +3,15 @@ package org.famille.finances.backend.nature;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
 
 @Entity
 public class NatureEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "nature_seq")
+    @SequenceGenerator(name = "nature_seq", sequenceName = "NatureEntity_SEQ", allocationSize = 1)
     long id;
     @Column(nullable = false)
     String libelle;

@@ -134,11 +134,6 @@ public class CalculDeltaAjustement {
         return resumeAnnuelCompte;
     }
 
-    private boolean estVirementNatureVirement(final Operation operation) {
-        return operation.virement() != null &&
-                operation.idNature() == ConfigurationFinancesService.ID_VIREMENT_OPERATION;
-    }
-
     private BigDecimal determinerSoldeDepartDebutAnnee(final Compte compte,
                                                        final LocalDate debutAnnee) {
         final Optional<Perequation> perequationAutoOpt =
@@ -148,6 +143,11 @@ public class CalculDeltaAjustement {
             return perequationAutoOpt.get().montantReel();
         }
         return compte.balanceInitial() != null ? compte.balanceInitial() : BigDecimal.ZERO;
+    }
+
+    private boolean estVirementNatureVirement(final Operation operation) {
+        return operation.virement() != null &&
+                operation.idNature() == ConfigurationFinancesService.ID_VIREMENT_OPERATION;
     }
 
     BigDecimal appliquerInterets(final Compte compte, final BigDecimal balanceCourante,

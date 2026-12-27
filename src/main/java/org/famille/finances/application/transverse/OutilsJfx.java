@@ -1,10 +1,13 @@
 package org.famille.finances.application.transverse;
 
 import javafx.scene.control.Alert;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextFormatter;
+import javafx.util.StringConverter;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -79,4 +82,24 @@ public class OutilsJfx {
         return decimalFormat;
     }
 
+
+    public static DatePicker creerDatePicker(final LocalDate valeurInitiale) {
+        final DatePicker picker = new DatePicker(valeurInitiale);
+        picker.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(final LocalDate date) {
+                return date == null ? "" : DATE_FORMAT.format(date);
+            }
+
+            @Override
+            public LocalDate fromString(final String texte) {
+                if (texte == null || texte.isBlank()) {
+                    return null;
+                }
+                return LocalDate.parse(texte.trim(), DATE_FORMAT);
+            }
+        });
+        picker.setPromptText("dd/MM/yyyy");
+        return picker;
+    }
 }

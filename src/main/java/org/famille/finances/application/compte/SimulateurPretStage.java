@@ -14,9 +14,11 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.TauxInteret;
 import org.famille.finances.metier.dto.TypeCompte;
+import org.famille.finances.metier.outils.GestionEuros;
 import org.famille.finances.metier.usecase.CalculPretBancaire;
 import org.famille.finances.metier.usecase.CalculPretBancaire.ModeCalculPret;
 import org.famille.finances.metier.usecase.CalculPretBancaire.ResultatSimulationPret;
@@ -48,7 +50,8 @@ public class SimulateurPretStage extends Stage {
         final TextField tauxField = new TextField("3.5");
         final TextField dureeField = new TextField("240");
         final TextField decalageField = new TextField("0");
-        final DatePicker datePretPicker = new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
+        final DatePicker datePretPicker =
+                OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
 
         final Label resultatLabel = new Label();
         resultatLabel.setWrapText(true);
@@ -57,7 +60,6 @@ public class SimulateurPretStage extends Stage {
         final Button creerBtn = new Button("Créer compte Emprunt");
         final Button fermerBtn = new Button("Fermer");
 
-        final DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE);
         final ResultatSimulationPret[] dernierResultat = new ResultatSimulationPret[1];
 
         final Runnable recalculer = () -> {
@@ -84,13 +86,18 @@ public class SimulateurPretStage extends Stage {
                 creerBtn.setDisable(true);
             } else {
                 resultatLabel.setText(
-                        "Capital emprunté : " + res.capitalEmprunte() + " €\n" + "Différé : " +
+                        "Capital emprunté : " + GestionEuros.formaterEuros(res.capitalEmprunte()) +
+                                "\n" + "Différé : " +
                                 res.decalageMois() + " mois (intérêts différé : " +
-                                res.interetsDiffere() + " €)\n" + "Mensualité estimée : " +
-                                res.mensualite() + " €\n" + "Durée : " + res.dureeMois() +
+                                GestionEuros.formaterEuros(res.interetsDiffere()) + ")\n" +
+                                "Mensualité estimée : " +
+                                GestionEuros.formaterEuros(res.mensualite()) + "\n" + "Durée : " +
+                                res.dureeMois() +
                                 " mois\n" + "Intérêts cumulés (hors assur.) : " +
-                                res.totalInterets() + " €\n" + "Total remboursé : " +
-                                res.totalRembourse() + " €\n" + "1er remboursement : " +
+                                GestionEuros.formaterEuros(res.totalInterets()) + "\n" +
+                                "Total remboursé : " +
+                                GestionEuros.formaterEuros(res.totalRembourse()) + "\n" +
+                                "1er remboursement : " +
                                 formatDate(res.datePremierRemboursement()) + " | Fin : " +
                                 formatDate(res.dateFinEstimee()));
                 creerBtn.setDisable(false);
