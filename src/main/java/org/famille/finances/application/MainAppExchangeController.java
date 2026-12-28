@@ -18,6 +18,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import static org.famille.finances.application.MainApp.JSON_EXTENSION;
 
@@ -193,8 +195,8 @@ public class MainAppExchangeController {
     public void ouvrirPopupExportJson(final Stage owner) {
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter le budget en JSON");
-        final String stamp = java.time.LocalDateTime.now(Clock.systemDefaultZone())
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        final String stamp = LocalDateTime.now(Clock.systemDefaultZone())
+                .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         chooser.setInitialFileName("budget-quarkus-" + stamp + JSON_EXTENSION);
         chooser.getExtensionFilters()
                 .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));

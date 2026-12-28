@@ -202,11 +202,11 @@ public class CalculDeltaAjustement {
         cacheProjectionParCompte.clear();
     }
 
-    public java.util.Optional<NavigableMap<YearMonth, EntreeCacheProjectionMois>> recupererCacheProjectionPlage(
+    public Optional<NavigableMap<YearMonth, EntreeCacheProjectionMois>> recupererCacheProjectionPlage(
             final long compteId, final YearMonth moisDebut, final YearMonth moisFin) {
         final var map = cacheProjectionParCompte.get(compteId);
         if (map == null) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         synchronized (map) {
             YearMonth courant = moisDebut;
@@ -214,17 +214,17 @@ public class CalculDeltaAjustement {
             while (!courant.isAfter(moisFin)) {
                 final EntreeCacheProjectionMois entree = map.get(courant);
                 if (entree == null) {
-                    return java.util.Optional.empty();
+                    return Optional.empty();
                 }
                 extrait.put(courant, entree);
                 courant = courant.plusMonths(1);
             }
-            return java.util.Optional.of(extrait);
+            return Optional.of(extrait);
         }
     }
 
     public void mettreEnCacheProjectionCompte(final long compteId,
-                                              final java.util.Map<YearMonth,
+                                              final Map<YearMonth,
                                                       EntreeCacheProjectionMois> entrees) {
         if (entrees == null || entrees.isEmpty()) {
             return;
@@ -238,7 +238,7 @@ public class CalculDeltaAjustement {
     private record CumulJour(BigDecimal recettes, BigDecimal depenses, BigDecimal mouvementSolde) {
     }
 
-    public record EntreeCacheProjectionMois(java.math.BigDecimal soldeDebutMois,
+    public record EntreeCacheProjectionMois(BigDecimal soldeDebutMois,
                                             boolean passageNegatif) {
     }
 }

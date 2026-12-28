@@ -32,6 +32,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.function.Function;
 
 import static org.famille.finances.application.transverse.OutilsJfx.FX_ALIGNMENT_MONTANT;
 import static org.famille.finances.application.transverse.OutilsJfx.FX_FONT_STYLE_TITLE;
@@ -259,7 +260,8 @@ public class CompteView {
     }
 
     private TableColumn<Compte, BigDecimal> createColonneMontant(final String titre,
-                                                                 final java.util.function.Function<Compte, BigDecimal> extracteur) {
+                                                                 final Function<Compte,
+                                                                         BigDecimal> extracteur) {
         final TableColumn<Compte, BigDecimal> colonne = new TableColumn<>(titre);
         colonne.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(extracteur.apply(data.getValue())));

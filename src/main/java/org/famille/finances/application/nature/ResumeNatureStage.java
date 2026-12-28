@@ -132,7 +132,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         colDateDebut.setPrefWidth(PREF_WIDTH_COL);
         colDateDebut.setCellFactory(_ -> new javafx.scene.control.TableCell<>() {
             @Override
-            protected void updateItem(final java.time.LocalDate date, final boolean empty) {
+            protected void updateItem(final LocalDate date, final boolean empty) {
                 super.updateItem(date, empty);
                 if (empty || date == null) {
                     setText(null);
@@ -147,7 +147,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         colDateFin.setPrefWidth(PREF_WIDTH_COL);
         colDateFin.setCellFactory(_ -> new javafx.scene.control.TableCell<>() {
             @Override
-            protected void updateItem(final java.time.LocalDate date, final boolean empty) {
+            protected void updateItem(final LocalDate date, final boolean empty) {
                 super.updateItem(date, empty);
                 if (empty || date == null) {
                     setText(null);

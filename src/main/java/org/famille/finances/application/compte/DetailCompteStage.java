@@ -32,6 +32,7 @@ import org.famille.finances.metier.usecase.VirementService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -286,7 +287,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
         }
 
         final int annee = anneeMoisCourant.getYear();
-        final List<OperationAffichage> operationsAnnee = new java.util.ArrayList<>();
+        final List<OperationAffichage> operationsAnnee = new ArrayList<>();
         for (int mois = 1; mois <= 12; mois++) {
             final YearMonth ym = YearMonth.of(annee, mois);
             final LocalDate startDate = ym.atDay(1);

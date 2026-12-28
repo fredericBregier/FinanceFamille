@@ -42,10 +42,13 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
@@ -156,7 +159,7 @@ public class RepartitionDepensesView extends BorderPane {
         final List<Compte> comptesActuels = jfxMetierInterface.listerComptes();
         final List<Long> idsActuels = comptesActuels.stream().map(Compte::id).toList();
         final List<Long> idsCombo =
-                comboCompte.getItems().stream().filter(java.util.Objects::nonNull).map(Compte::id)
+                comboCompte.getItems().stream().filter(Objects::nonNull).map(Compte::id)
                         .toList();
         if (idsActuels.equals(idsCombo)) {
             return;
@@ -430,8 +433,8 @@ public class RepartitionDepensesView extends BorderPane {
 
     private void exporterRepartitionPng() {
         final Node cible = pieChart != null ? pieChart : zoneGraphique;
-        final String horodatage = java.time.LocalDateTime.now(Clock.systemDefaultZone())
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
+        final String horodatage = LocalDateTime.now(Clock.systemDefaultZone())
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter la répartition en PNG");
         chooser.getExtensionFilters()

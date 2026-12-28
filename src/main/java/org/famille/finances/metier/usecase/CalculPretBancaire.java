@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.NavigableMap;
 
 /**
  * Calculs financiers pour la simulation et le suivi dynamique d'un prêt bancaire
@@ -183,7 +184,8 @@ public final class CalculPretBancaire {
     }
 
     public static EtatPretVivant simulerRestantAvecHistorique(final BigDecimal capitalRestantDu,
-                                                              final java.util.NavigableMap<LocalDate, BigDecimal> tauxAnnuelsPctParDate,
+                                                              final NavigableMap<LocalDate,
+                                                                      BigDecimal> tauxAnnuelsPctParDate,
                                                               final BigDecimal mensualiteActuelle,
                                                               final LocalDate dateProchaineEcheance) {
         final BigDecimal capRest = GestionEuros.arrondirEuros(
@@ -237,7 +239,7 @@ public final class CalculPretBancaire {
                 dateEcheance, capRest, true);
     }
 
-    private static BigDecimal tauxEffectif(final java.util.NavigableMap<LocalDate, BigDecimal> map,
+    private static BigDecimal tauxEffectif(final NavigableMap<LocalDate, BigDecimal> map,
                                            final LocalDate date) {
         if (map == null || map.isEmpty()) {
             return BigDecimal.ZERO;

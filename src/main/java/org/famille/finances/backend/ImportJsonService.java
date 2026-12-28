@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -384,7 +385,7 @@ public class ImportJsonService {
         QuarkusTransaction.requiringNew().run(action);
     }
 
-    private <T> T runInNewTx(final java.util.function.Supplier<T> supplier) {
+    private <T> T runInNewTx(final Supplier<T> supplier) {
         return QuarkusTransaction.requiringNew().call(supplier::get);
     }
 
