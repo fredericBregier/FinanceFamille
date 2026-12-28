@@ -29,6 +29,7 @@ public class CalculDeltaAjustement {
     private final JfxMetierInterface jfxMetierInterface;
     private final Interet interet;
     private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
+
     public CalculDeltaAjustement(final Interet interet,
                                  final StatistiquesDepensesNatureService statistiquesDepensesNatureService,
                                  final JfxMetierInterface jfxMetierInterface) {
@@ -90,70 +91,27 @@ public class CalculDeltaAjustement {
         LocalDate curseur = debutAnnee;
         while (!curseur.isAfter(finAnnee)) {
             final boolean avantDateLimite = dateLimite != null && curseur.isBefore(dateLimite);
+            final CumulJour cumulJour = cumulerOperationsJour(compteId, curseur);
+            recettes = recettes.add(cumulJour.recettes());
+            depenses = depenses.add(cumulJour.depenses());
 
-            final List<Operation> operationsJour =
-                    jfxMetierInterface.recupererOperationsADate(compteId, curseur);
-
-            BigDecimal mouvementSoldeJour = BigDecimal.ZERO;
-            if (!operationsJour.isEmpty()) {
-                for (final Operation operation : operationsJour) {
-                    if (operation.montant() == null) {
-                        continue;
-                    }
-                    final BigDecimal montant = operation.montant();
-                    final boolean estVirement = estVirementNatureVirement(operation);
-
-                    if (TypeTransaction.RECETTE.equals(operation.typeTransaction())) {
-                        if (!estVirement) {
-                            recettes = recettes.add(montant);
-                        }
-                        mouvementSoldeJour = mouvementSoldeJour.add(montant);
-                    } else if (TypeTransaction.DEPENSE.equals(operation.typeTransaction())) {
-                        if (!estVirement) {
-                            depenses = depenses.add(montant);
-                        }
-                        mouvementSoldeJour = mouvementSoldeJour.subtract(montant);
-                    }
-                }
-            }
-
-            // Intérêts de quinzaine : comptés en recettes (hors virement) et dans le solde du jour
-            BigDecimal interetsJour = BigDecimal.ZERO;
-            if (!compte.tauxInterets().isEmpty() &&
-                    (curseur.getDayOfMonth() == Interet.PREMIERE_QUINZAINE ||
-                            curseur.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE)) {
-                final BigDecimal baseInterets =
-                        avantDateLimite ? soldeSansPerequation.add(mouvementSoldeJour) :
-                                soldeSansPerequation;
-                final BigDecimal calcul = appliquerInterets(compte, baseInterets, curseur);
-                if (calcul != null && calcul.compareTo(BigDecimal.ZERO) > 0) {
-                    interetsJour = calcul;
-                    recettes = recettes.add(interetsJour);
-                }
-            }
+            final BigDecimal interetsJour = calculerInteretsJourSiApplicable(
+                    compte, curseur, avantDateLimite, soldeSansPerequation,
+                    cumulJour.mouvementSolde());
+            recettes = recettes.add(interetsJour);
 
             if (avantDateLimite) {
                 soldeSansPerequation = GestionEuros.arrondirEuros(
-                        soldeSansPerequation.add(mouvementSoldeJour).add(interetsJour));
+                        soldeSansPerequation.add(cumulJour.mouvementSolde()).add(interetsJour));
             }
-
             curseur = curseur.plusDays(1);
         }
 
-        final BigDecimal delta;
-        if (derniereManuelleOpt.isPresent()) {
-            delta = GestionEuros.arrondirEuros(
-                    derniereManuelleOpt.get().montantReel().subtract(soldeSansPerequation));
-        } else {
-            delta = GestionEuros.arrondirEuros(BigDecimal.ZERO);
-        }
-
-        final BigDecimal recettesArrondies = GestionEuros.arrondirEuros(recettes);
-        final BigDecimal depensesArrondies = GestionEuros.arrondirEuros(depenses);
-
-        final ResumeAnnuelCompte resumeAnnuelCompte =
-                new ResumeAnnuelCompte(compteId, dateResultat, delta, recettesArrondies,
-                        depensesArrondies);
+        final BigDecimal delta = calculerDeltaFinal(derniereManuelleOpt, soldeSansPerequation);
+        final ResumeAnnuelCompte resumeAnnuelCompte = new ResumeAnnuelCompte(
+                compteId, dateResultat, delta,
+                GestionEuros.arrondirEuros(recettes),
+                GestionEuros.arrondirEuros(depenses));
         resultatDeltaAnnuelMap.put(compteId, resumeAnnuelCompte);
         return resumeAnnuelCompte;
     }
@@ -169,9 +127,66 @@ public class CalculDeltaAjustement {
         return compte.balanceInitial() != null ? compte.balanceInitial() : BigDecimal.ZERO;
     }
 
+    private CumulJour cumulerOperationsJour(final long compteId, final LocalDate curseur) {
+        final List<Operation> operationsJour =
+                jfxMetierInterface.recupererOperationsADate(compteId, curseur);
+        BigDecimal recettes = BigDecimal.ZERO;
+        BigDecimal depenses = BigDecimal.ZERO;
+        BigDecimal mouvementSolde = BigDecimal.ZERO;
+
+        for (final Operation operation : operationsJour) {
+            if (operation.montant() == null) {
+                continue;
+            }
+            final BigDecimal montant = operation.montant();
+            final boolean estVirement = estVirementNatureVirement(operation);
+
+            if (TypeTransaction.RECETTE.equals(operation.typeTransaction())) {
+                if (!estVirement) {
+                    recettes = recettes.add(montant);
+                }
+                mouvementSolde = mouvementSolde.add(montant);
+            } else if (TypeTransaction.DEPENSE.equals(operation.typeTransaction())) {
+                if (!estVirement) {
+                    depenses = depenses.add(montant);
+                }
+                mouvementSolde = mouvementSolde.subtract(montant);
+            }
+        }
+        return new CumulJour(recettes, depenses, mouvementSolde);
+    }
+
+    private BigDecimal calculerInteretsJourSiApplicable(final Compte compte,
+                                                        final LocalDate curseur,
+                                                        final boolean avantDateLimite,
+                                                        final BigDecimal soldeSansPerequation,
+                                                        final BigDecimal mouvementSoldeJour) {
+        if (compte.tauxInterets().isEmpty() || !estDateQuinzaine(curseur)) {
+            return BigDecimal.ZERO;
+        }
+        final BigDecimal baseInterets = avantDateLimite
+                ? soldeSansPerequation.add(mouvementSoldeJour)
+                : soldeSansPerequation;
+        final BigDecimal calcul = appliquerInterets(compte, baseInterets, curseur);
+        return (calcul != null && calcul.compareTo(BigDecimal.ZERO) > 0) ? calcul : BigDecimal.ZERO;
+    }
+
+    private static BigDecimal calculerDeltaFinal(final Optional<Perequation> derniereManuelleOpt,
+                                                 final BigDecimal soldeSansPerequation) {
+        return derniereManuelleOpt
+                .map(p -> GestionEuros.arrondirEuros(
+                        p.montantReel().subtract(soldeSansPerequation)))
+                .orElseGet(() -> GestionEuros.arrondirEuros(BigDecimal.ZERO));
+    }
+
     private boolean estVirementNatureVirement(final Operation operation) {
         return operation.virement() != null &&
                 operation.idNature() == ConfigurationFinancesService.ID_VIREMENT_OPERATION;
+    }
+
+    private static boolean estDateQuinzaine(final LocalDate date) {
+        return date.getDayOfMonth() == Interet.PREMIERE_QUINZAINE
+                || date.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE;
     }
 
     BigDecimal appliquerInterets(final Compte compte, final BigDecimal balanceCourante,
@@ -214,10 +229,13 @@ public class CalculDeltaAjustement {
         if (entrees == null || entrees.isEmpty()) {
             return;
         }
-        final var map = cacheProjectionParCompte.computeIfAbsent(compteId, k -> new TreeMap<>());
+        final var map = cacheProjectionParCompte.computeIfAbsent(compteId, _ -> new TreeMap<>());
         synchronized (map) {
             map.putAll(entrees);
         }
+    }
+
+    private record CumulJour(BigDecimal recettes, BigDecimal depenses, BigDecimal mouvementSolde) {
     }
 
     public record EntreeCacheProjectionMois(java.math.BigDecimal soldeDebutMois,

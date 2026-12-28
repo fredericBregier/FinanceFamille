@@ -67,7 +67,6 @@ import static org.famille.finances.application.transverse.OutilsJfx.PREF_WIDTH_C
 @ApplicationScoped
 public class ProjectionsView {
 
-    public static final double PAS_GRADUATION = 50.0;
     public static final String BACKGROUND_COLOR = "-fx-background-color: ";
     public static final String BACKGROUND_INSETS = ", white; -fx-background-insets: 0, 2;";
     public static final String FX_BACKGROUND_COLOR_TRANSPARENT =
@@ -158,18 +157,18 @@ public class ProjectionsView {
 
         spinnerAnnee.setDisable(true);
         spinnerNbAnnees.setDisable(true);
-        debounceCalcul.setOnFinished(ev -> lancerCalculProjection());
-        comboPeriode.valueProperty().addListener((obs, oldVal, newVal) -> {
+        debounceCalcul.setOnFinished(_ -> lancerCalculProjection());
+        comboPeriode.valueProperty().addListener((_, _, newVal) -> {
             spinnerAnnee.setDisable(newVal != ModePeriode.ANNEE_FUTURE);
             spinnerNbAnnees.setDisable(newVal != ModePeriode.PLURIANNUEL);
             planifierCalculProjection();
         });
-        spinnerAnnee.valueProperty().addListener((obs, oldVal, newVal) -> {
+        spinnerAnnee.valueProperty().addListener((_, _, _) -> {
             if (comboPeriode.getValue() == ModePeriode.ANNEE_FUTURE) {
                 planifierCalculProjection();
             }
         });
-        spinnerNbAnnees.valueProperty().addListener((obs, oldVal, newVal) -> {
+        spinnerNbAnnees.valueProperty().addListener((_, _, _) -> {
             if (comboPeriode.getValue() == ModePeriode.PLURIANNUEL) {
                 planifierCalculProjection();
             }
@@ -182,7 +181,7 @@ public class ProjectionsView {
         btnModeGraphe.setToggleGroup(groupeMode);
         btnModeTableau.setSelected(true);
 
-        groupeMode.selectedToggleProperty().addListener((obs, oldT, newT) -> {
+        groupeMode.selectedToggleProperty().addListener((_, oldT, newT) -> {
             if (newT == null && oldT != null) {
                 oldT.setSelected(true);
                 return;
@@ -196,7 +195,7 @@ public class ProjectionsView {
         btnGranulariteMensuel.setToggleGroup(groupeGranularite);
         btnGranulariteAnnuel.setToggleGroup(groupeGranularite);
         btnGranulariteMensuel.setSelected(true);
-        groupeGranularite.selectedToggleProperty().addListener((obs, oldT, newT) -> {
+        groupeGranularite.selectedToggleProperty().addListener((_, oldT, newT) -> {
             if (newT == null && oldT != null) {
                 oldT.setSelected(true);
                 return;
@@ -206,14 +205,14 @@ public class ProjectionsView {
 
         lineChart.setCreateSymbols(false);
 
-        btnExportPng.setOnAction(e -> exporterGraphePng());
+        btnExportPng.setOnAction(_ -> exporterGraphePng());
 
-        btnToutCocher.setOnAction(e -> {
+        btnToutCocher.setOnAction(_ -> {
             casesComptes.values().forEach(cb -> cb.setSelected(true));
             lancerCalculProjection();
         });
 
-        btnUnSeulCompte.setOnAction(e -> selectionnerUnSeulCompte());
+        btnUnSeulCompte.setOnAction(_ -> selectionnerUnSeulCompte());
     }
 
     private VBox creerBarreFiltres() {
@@ -297,7 +296,7 @@ public class ProjectionsView {
                     anciensCoches.isEmpty() ? compte.type() != TypeCompte.EMPRUNT :
                             anciensCoches.contains(compte.id());
             cb.setSelected(selectionParDefaut);
-            cb.selectedProperty().addListener((obs, oldVal, newVal) -> planifierCalculProjection());
+            cb.selectedProperty().addListener((_, _, _) -> planifierCalculProjection());
             casesComptes.put(compte.id(), cb);
             ligneCases.getChildren().add(cb);
         }
@@ -386,7 +385,7 @@ public class ProjectionsView {
         final YearMonth moisFin = bornes[1];
 
         record ResultatProjection(List<PointProjectionMensuel> points,
-                                        Map<YearMonth, Set<Long>> passagesNegatifs) {
+                                  Map<YearMonth, Set<Long>> passagesNegatifs) {
         }
 
         final Task<ResultatProjection> task = new Task<>() {
@@ -401,7 +400,7 @@ public class ProjectionsView {
             }
         };
 
-        task.setOnSucceeded(e -> {
+        task.setOnSucceeded(_ -> {
             final ResultatProjection res = task.getValue();
             final boolean annuel = btnGranulariteAnnuel.isSelected();
             final List<PointProjectionMensuel> pointsBruts =
@@ -419,7 +418,7 @@ public class ProjectionsView {
             mettreAJourGraphe(points, annuel);
         });
 
-        task.setOnFailed(e -> {
+        task.setOnFailed(_ -> {
             final Throwable ex = task.getException();
             final Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Erreur de projection");
@@ -453,7 +452,7 @@ public class ProjectionsView {
             final String libelleMois = annuel ? String.valueOf(pt.mois().getYear()) :
                     pt.mois().format(FORMAT_MOIS_ANNEE);
             final XYChart.Series<String, Number> serie =
-                    seriesParCompte.computeIfAbsent(pt.compteId(), id -> {
+                    seriesParCompte.computeIfAbsent(pt.compteId(), _ -> {
                         final XYChart.Series<String, Number> s = new XYChart.Series<>();
                         s.setName(pt.nomCompte());
                         return s;
@@ -464,7 +463,7 @@ public class ProjectionsView {
             final String texteTooltip = pt.nomCompte() + " — " + libelleMois + " : " +
                     OutilsJfx.decimalFormat().format(pt.soldeDebutMois());
 
-            point.nodeProperty().addListener((obs, oldNode, newNode) -> {
+            point.nodeProperty().addListener((_, _, newNode) -> {
                 if (newNode != null) {
                     Tooltip.install(newNode, new Tooltip(texteTooltip));
                 }
@@ -494,7 +493,7 @@ public class ProjectionsView {
                         d.getNode().setStyle(FX_BACKGROUND_COLOR_TRANSPARENT);
                         d.getNode().setVisible(false);
                     }
-                    d.nodeProperty().addListener((obs, oldN, newN) -> {
+                    d.nodeProperty().addListener((_, _, newN) -> {
                         if (newN != null) {
                             newN.setStyle(FX_BACKGROUND_COLOR_TRANSPARENT);
                             newN.setVisible(false);
@@ -530,7 +529,7 @@ public class ProjectionsView {
                 final Long compteId = compteIdParNom.get(nomCompte);
                 if (compteId != null) {
                     itemLabel.setCursor(javafx.scene.Cursor.HAND);
-                    itemLabel.setOnMouseClicked(event -> {
+                    itemLabel.setOnMouseClicked(_ -> {
                         if (compteId.equals(compteMisEnAvantId)) {
                             compteMisEnAvantId = null;
                         } else {
@@ -625,7 +624,7 @@ public class ProjectionsView {
             colCompte.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(
                     cell.getValue().soldePourCompte(compte.id())));
             colCompte.setCellFactory(
-                    col -> creerCelluleMontant(couleurHex, false, compte.id(), false));
+                    _ -> creerCelluleMontant(couleurHex, false, compte.id(), false));
             colonnes.add(colCompte);
         }
 
@@ -636,7 +635,7 @@ public class ProjectionsView {
         colGlobal.setMaxWidth(Double.MAX_VALUE);
         colGlobal.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().soldeGlobal()));
-        colGlobal.setCellFactory(col -> creerCelluleMontant("#111111", true, null, true));
+        colGlobal.setCellFactory(_ -> creerCelluleMontant("#111111", true, null, true));
         colonnes.add(colGlobal);
 
         tableView.getColumns().setAll(colonnes);

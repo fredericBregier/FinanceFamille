@@ -120,7 +120,7 @@ public class CompteView {
         colAmount.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(data.getValue().balanceInitial()));
         colAmount.setPrefWidth(PREF_WIDTH_COL);
-        colAmount.setCellFactory(column -> new TableCell<>() {
+        colAmount.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);
@@ -149,7 +149,7 @@ public class CompteView {
             return new ReadOnlyObjectWrapper<>(solde);
         });
         colAmount.setPrefWidth(PREF_WIDTH_COL);
-        colAmount.setCellFactory(column -> new TableCell<>() {
+        colAmount.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);
@@ -170,7 +170,7 @@ public class CompteView {
                 calculDeltaAjustement.calculerResumeAnnuelCompte(data.getValue().id(),
                         LocalDate.now(Clock.systemDefaultZone())).delta()));
         colAmount.setPrefWidth(PREF_WIDTH_COL);
-        colAmount.setCellFactory(column -> new TableCell<>() {
+        colAmount.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);
@@ -200,7 +200,7 @@ public class CompteView {
     }
 
     private void prepareTableView() {
-        tableView.setRowFactory(tv -> {
+        tableView.setRowFactory(_ -> {
             final TableRow<Compte> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && (!row.isEmpty())) {
@@ -212,7 +212,7 @@ public class CompteView {
             final ContextMenu contextMenu = new ContextMenu();
 
             final MenuItem deleteItem = new MenuItem("Supprimer le compte");
-            deleteItem.setOnAction(e -> {
+            deleteItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     handleDeleteAccount(row.getItem());
                 }
@@ -220,7 +220,7 @@ public class CompteView {
             contextMenu.getItems().add(deleteItem);
 
             final MenuItem detailItem = new MenuItem("Afficher le détail par mois");
-            detailItem.setOnAction(e -> {
+            detailItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     afficherDetail(row.getItem());
                 }
@@ -264,7 +264,7 @@ public class CompteView {
         colonne.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(extracteur.apply(data.getValue())));
         colonne.setPrefWidth(PREF_WIDTH_COL);
-        colonne.setCellFactory(column -> new TableCell<>() {
+        colonne.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);

@@ -18,7 +18,7 @@ public final class OperationTableHelper {
 
     public static void formatterColonneMontant(
             final TableColumn<OperationAffichage, BigDecimal> colonne) {
-        colonne.setCellFactory(col -> new TableCell<>() {
+        colonne.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);

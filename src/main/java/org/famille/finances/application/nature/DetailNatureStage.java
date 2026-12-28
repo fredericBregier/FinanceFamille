@@ -87,7 +87,7 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
                 return null; // Non utilisé pour un ComboBox standard non éditable
             }
         });
-        natureCombo.valueProperty().addListener((obs, oldValue, newValue) -> {
+        natureCombo.valueProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 // 1. Mettre à jour l'ID cible selon l'objet sélectionné
                 // (par exemple : targetId = newValue.id();)
@@ -107,17 +107,6 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected void chargerOperations() {
-        final LocalDate startDate = anneeMoisCourant.atDay(1);
-        final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
-        // 💡 Via repository :
-        final List<OperationAffichage> operationAffichages =
-                calculParMois.genererListeOperationsPourNature(idNature, startDate, endDate);
-        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
-        operationsList.setAll(operationAffichages);
-    }
-
-    @Override
     protected List<TableColumn<OperationAffichage, ?>> recupererColonnesOrdonnees(
             final TableColumn<OperationAffichage, ?> colDate,
             final TableColumn<OperationAffichage, ?> colLabel,
@@ -128,7 +117,7 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
         colCompte.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(mapCompte.get(data.getValue().idCompte())));
         colCompte.setPrefWidth(PREF_WIDTH);
-        colCompte.setCellFactory(column -> new TableCell<>() {
+        colCompte.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final Compte item, final boolean empty) {
                 super.updateItem(item, empty);
@@ -155,6 +144,17 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
                                                     final boolean duplicate) {
         return new OperationDialog(this, comptes, natures, operationToEdit.idCompte(), idNature,
                 operationToEdit, duplicate, dateParDefautPourMoisCourant());
+    }
+
+    @Override
+    protected void chargerOperations() {
+        final LocalDate startDate = anneeMoisCourant.atDay(1);
+        final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
+        // 💡 Via repository :
+        final List<OperationAffichage> operationAffichages =
+                calculParMois.genererListeOperationsPourNature(idNature, startDate, endDate);
+        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
+        operationsList.setAll(operationAffichages);
     }
 
     @Override

@@ -156,13 +156,13 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final Runnable updateView = getUpdateViewRunnable(lblMonthYear);
         this.updateViewAction = updateView;
 
-        cmbMonth.valueProperty().addListener((obs, oldVal, newVal) -> {
+        cmbMonth.valueProperty().addListener((_, _, newVal) -> {
             if (newVal != null && newVal != anneeMoisCourant.getMonth()) {
                 anneeMoisCourant = YearMonth.of(anneeMoisCourant.getYear(), newVal);
                 updateView.run();
             }
         });
-        spnYear.valueProperty().addListener((obs, oldVal, newVal) -> {
+        spnYear.valueProperty().addListener((_, _, newVal) -> {
             if (newVal != null && newVal != anneeMoisCourant.getYear()) {
                 anneeMoisCourant = YearMonth.of(newVal, anneeMoisCourant.getMonth());
                 updateView.run();
@@ -170,19 +170,19 @@ public abstract class AbstractDetailOperationStage extends Stage {
         });
 
         // Actions des boutons
-        btnPrevious.setOnAction(e -> {
+        btnPrevious.setOnAction(_ -> {
             deplacerPeriodePrecedente();
             syncPickers.run();
             updateView.run();
         });
 
-        btnNext.setOnAction(e -> {
+        btnNext.setOnAction(_ -> {
             deplacerPeriodeSuivante();
             syncPickers.run();
             updateView.run();
         });
         final Button btnToday = new Button("Mois courant");
-        btnToday.setOnAction(e -> {
+        btnToday.setOnAction(_ -> {
             anneeMoisCourant = YearMonth.now(Clock.systemDefaultZone());
             syncPickers.run();
             updateView.run();
@@ -255,7 +255,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
         final TableColumn<OperationAffichage, LocalDate> colDate = new TableColumn<>("Date");
         colDate.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().date()));
         colDate.setPrefWidth(PREF_WIDTH_COL);
-        colDate.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+        colDate.setCellFactory(_ -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(final LocalDate date, final boolean empty) {
                 super.updateItem(date, empty);
@@ -361,7 +361,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     private void openrationsViewRawFactory() {
         // 1. Gestion du double-clic (Édition) et du clic droit (Menu contextuel)
-        operationsView.setRowFactory(tv -> {
+        operationsView.setRowFactory(_ -> {
             final TableRow<OperationAffichage> row = new TableRow<>();
             // Création du menu contextuel
             final ContextMenu contextMenu = new ContextMenu();
@@ -369,18 +369,18 @@ public abstract class AbstractDetailOperationStage extends Stage {
             final MenuItem deleteItem = new MenuItem("Supprimer");
             final MenuItem duplicateItem = new MenuItem("Dupliquer");
 
-            duplicateItem.setOnAction(e -> {
+            duplicateItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     handleEditOrDuplicate(row.getItem(), row.getItem(), true);
                 }
             });
-            editItem.setOnAction(e -> {
+            editItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     handleEditOrDuplicate(row.getItem(), row.getItem(), false);
                 }
             });
 
-            deleteItem.setOnAction(e -> {
+            deleteItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     handleDelete(row.getItem());
                 }
@@ -546,7 +546,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected HBox creerBarreBas() {
         final Button btnClose = new Button("Fermer");
-        btnClose.setOnAction(e -> close());
+        btnClose.setOnAction(_ -> close());
 
         final Button btnDuplicate = new Button("Dupliquer opération");
         btnDuplicate.disableProperty().bind(Bindings.createBooleanBinding(() -> {
@@ -554,7 +554,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                     operationsView.getSelectionModel().getSelectedItem();
             return selected == null || isPerequationOuInteret(selected);
         }, operationsView.getSelectionModel().selectedItemProperty()));
-        btnDuplicate.setOnAction(e -> {
+        btnDuplicate.setOnAction(_ -> {
             final OperationAffichage selected =
                     operationsView.getSelectionModel().getSelectedItem();
             if (selected != null && !isPerequationOuInteret(selected)) {
@@ -568,7 +568,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                     operationsView.getSelectionModel().getSelectedItem();
             return selected == null || selected.virement() == null;
         }, operationsView.getSelectionModel().selectedItemProperty()));
-        btnDuplicateVirement.setOnAction(e -> {
+        btnDuplicateVirement.setOnAction(_ -> {
             final OperationAffichage selected =
                     operationsView.getSelectionModel().getSelectedItem();
             if (selected != null && selected.virement() != null) {
@@ -722,16 +722,16 @@ public abstract class AbstractDetailOperationStage extends Stage {
     protected void activerPersistenceTaille(final String cleFenetre) {
         PreferencesFenetreJfx.restaurerTaille(this, cleFenetre);
 
-        widthProperty().addListener((obs, oldVal, newVal) -> {
+        widthProperty().addListener((_, _, _) -> {
             if (isShowing()) {
                 PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre);
             }
         });
-        heightProperty().addListener((obs, oldVal, newVal) -> {
+        heightProperty().addListener((_, _, _) -> {
             if (isShowing()) {
                 PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre);
             }
         });
-        setOnHidden(e -> PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre));
+        setOnHidden(_ -> PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre));
     }
 }

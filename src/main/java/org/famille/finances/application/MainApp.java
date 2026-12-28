@@ -165,7 +165,7 @@ public class MainApp {
         root.setCenter(comptesVBox);
 
         // --- 4. Gestion des actions du menu (Basculement de vues) ---
-        navGroup.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
+        navGroup.selectedToggleProperty().addListener((_, oldToggle, newToggle) -> {
             if (newToggle == null) {
                 // Empêche la désélection : force le retour à l'ancien bouton
                 oldToggle.setSelected(true);
@@ -187,8 +187,8 @@ public class MainApp {
         });
 
         // Le 3ème bouton ouvre une fenêtre modale (pop-up)
-        btnNouveauCompte.setOnAction(e -> compteView.gererAjoutCompte(primaryStage));
-        btnNouveauNature.setOnAction(e -> natureView.gererAjoutNature(primaryStage));
+        btnNouveauCompte.setOnAction(_ -> compteView.gererAjoutCompte(primaryStage));
+        btnNouveauNature.setOnAction(_ -> natureView.gererAjoutNature(primaryStage));
         final MainAppExchangeController exchangeController =
                 new MainAppExchangeController(serviceSauvegardeH2, configurationFinancesService,
                         exportJsonService, importJsonService, gestionCache, () -> {
@@ -197,17 +197,17 @@ public class MainApp {
                     projectionsView.refresh();
                     repartitionDepensesView.rafraichirGraphique();
                 });
-        btnSauvegardes.setOnAction(e -> new SauvegardeDialogue(primaryStage,
+        btnSauvegardes.setOnAction(_ -> new SauvegardeDialogue(primaryStage,
                 () -> exchangeController.ouvrirPopupExportZip(btnSauvegardes),
                 () -> exchangeController.ouvrirPopupExportSql(btnSauvegardes),
                 () -> exchangeController.ouvrirPopupImportSql(btnSauvegardes),
                 () -> exchangeController.ouvrirPopupExportJson(primaryStage),
                 () -> exchangeController.ouvrirPopupImportJson(primaryStage,
                         btnSauvegardes)).showAndWait());
-        btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
-        btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
-        btnCalculatrice.setOnAction(e -> ouvrirCalculatrice(primaryStage));
-        btnSimulateurPret.setOnAction(e -> new SimulateurPretStage(primaryStage, compte -> {
+        btnQuitter.setOnAction(_ -> quitterApplication(primaryStage));
+        btnChangerConfiguration.setOnAction(_ -> changerConfiguration(primaryStage));
+        btnCalculatrice.setOnAction(_ -> ouvrirCalculatrice(primaryStage));
+        btnSimulateurPret.setOnAction(_ -> new SimulateurPretStage(primaryStage, compte -> {
             jfxMetierInterface.creerCompte(compte);
             compteView.refresh();
         }).showAndWait());

@@ -103,9 +103,9 @@ public class SimulateurPretStage extends Stage {
             }
         };
 
-        calculerBtn.setOnAction(e -> recalculer.run());
-        modeBox.setOnAction(e -> recalculer.run());
-        creerBtn.setOnAction(e -> {
+        calculerBtn.setOnAction(_ -> recalculer.run());
+        modeBox.setOnAction(_ -> recalculer.run());
+        creerBtn.setOnAction(_ -> {
             final ResultatSimulationPret res = dernierResultat[0];
             if (res != null && res.valide() && onCreerEmprunt != null) {
                 final String nom =
@@ -124,7 +124,7 @@ public class SimulateurPretStage extends Stage {
                 close();
             }
         });
-        fermerBtn.setOnAction(e -> close());
+        fermerBtn.setOnAction(_ -> close());
 
         final GridPane grid = new GridPane();
         grid.setHgap(8);

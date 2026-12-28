@@ -92,8 +92,7 @@ public class RepartitionDepensesView extends BorderPane {
             return null;
         }
         final File homeDir = new File(home);
-        final List<String> candidats =
-                List.of("Pictures", "Images", "Downloads", "Téléchargements");
+        final List<String> candidats = List.of("Downloads", "Téléchargements");
         for (final String nom : candidats) {
             final File dir = new File(homeDir, nom);
             if (dir.isDirectory() && dir.canWrite()) {
@@ -136,7 +135,7 @@ public class RepartitionDepensesView extends BorderPane {
         optionsComptes.addAll(tousLesComptes);
         comboCompte.setItems(optionsComptes);
         comboCompte.setPrefWidth(PREF_WIDTH);
-        comboCompte.setCellFactory(lv -> celluleCompte());
+        comboCompte.setCellFactory(_ -> celluleCompte());
         comboCompte.setButtonCell(celluleCompte());
 
         indicateurChargement.setMaxSize(20, 20);
@@ -146,7 +145,7 @@ public class RepartitionDepensesView extends BorderPane {
         HBox.setHgrow(espaceur, Priority.ALWAYS);
 
         final Button btnExportPng = new Button("Export PNG");
-        btnExportPng.setOnAction(e -> exporterRepartitionPng());
+        btnExportPng.setOnAction(_ -> exporterRepartitionPng());
         barre.getChildren()
                 .addAll(new Label("Année :"), comboAnnee, new Label("Compte :"), comboCompte,
                         espaceur, btnExportPng, indicateurChargement, labelStatut);
@@ -204,13 +203,13 @@ public class RepartitionDepensesView extends BorderPane {
     }
 
     private void brancherSurveillanceAffichage() {
-        sceneProperty().addListener((obs, oldScene, newScene) -> {
+        sceneProperty().addListener((_, _, newScene) -> {
             if (newScene != null && isVisible() && derniersTotaux != null) {
                 reconstruirePieChartAuRetour();
             }
         });
 
-        visibleProperty().addListener((obs, wasVisible, isNowVisible) -> {
+        visibleProperty().addListener((_, _, isNowVisible) -> {
             if (Boolean.TRUE.equals(isNowVisible) && getScene() != null && derniersTotaux != null) {
                 reconstruirePieChartAuRetour();
             }
@@ -255,13 +254,13 @@ public class RepartitionDepensesView extends BorderPane {
     }
 
     private void brancherListeners() {
-        comboAnnee.valueProperty().addListener((obs, oldVal, newVal) -> {
+        comboAnnee.valueProperty().addListener((_, _, newVal) -> {
             if (!synchronisationEnCours && newVal != null) {
                 rafraichirGraphique();
             }
         });
 
-        comboCompte.valueProperty().addListener((obs, oldVal, newVal) -> {
+        comboCompte.valueProperty().addListener((_, _, _) -> {
             if (!synchronisationEnCours) {
                 rafraichirGraphique();
             }
@@ -288,7 +287,7 @@ public class RepartitionDepensesView extends BorderPane {
         indicateurChargement.setVisible(true);
         labelStatut.setText("Calcul en cours...");
 
-        task.setOnSucceeded(event -> {
+        task.setOnSucceeded(_ -> {
             if (tacheEnCours != task || task.isCancelled()) {
                 return;
             }
@@ -301,7 +300,7 @@ public class RepartitionDepensesView extends BorderPane {
             appliquerDonneesAuPieChart(derniersTotaux, annee, compteFiltre);
         });
 
-        task.setOnFailed(event -> {
+        task.setOnFailed(_ -> {
             if (tacheEnCours != task) {
                 return;
             }
@@ -313,7 +312,7 @@ public class RepartitionDepensesView extends BorderPane {
             }
         });
 
-        task.setOnCancelled(event -> {
+        task.setOnCancelled(_ -> {
             if (tacheEnCours == task) {
                 indicateurChargement.setVisible(false);
                 labelStatut.setText("");
@@ -377,7 +376,7 @@ public class RepartitionDepensesView extends BorderPane {
             if (noeudActuel != null) {
                 Tooltip.install(noeudActuel, tooltip);
             }
-            slice.nodeProperty().addListener((obs, ancien, nouveau) -> {
+            slice.nodeProperty().addListener((_, ancien, nouveau) -> {
                 if (ancien != null) {
                     Tooltip.uninstall(ancien, tooltip);
                 }

@@ -99,7 +99,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                 return null; // Non utilisé pour un ComboBox standard non éditable
             }
         });
-        accountCombo.valueProperty().addListener((obs, oldValue, newValue) -> {
+        accountCombo.valueProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 // 1. Mettre à jour l'ID cible selon l'objet sélectionné
                 // (par exemple : targetId = newValue.id();)
@@ -117,7 +117,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
         idCompte = compte.id();
         final ToggleButton btnModePeriode = new ToggleButton("Vue annuelle");
         btnModePeriode.setSelected(false);
-        btnModePeriode.setOnAction(e -> {
+        btnModePeriode.setOnAction(_ -> {
             vueAnnuelle = btnModePeriode.isSelected();
             btnModePeriode.setText(vueAnnuelle ? "Vue mensuelle" : "Vue annuelle");
             appliquerEtatNavigationPeriode();
@@ -170,47 +170,6 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected void chargerOperations() {
-        if (!vueAnnuelle) {
-            final LocalDate startDate = anneeMoisCourant.atDay(1);
-            final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
-
-            // 💡 Via repository :
-            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
-            initialBalance = perequation.montantReel();
-            final List<OperationAffichage> operationAffichages =
-                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
-
-            // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
-            operationsList.setAll(operationAffichages);
-            return;
-        }
-
-        final int annee = anneeMoisCourant.getYear();
-        final List<OperationAffichage> operationsAnnee = new java.util.ArrayList<>();
-        for (int mois = 1; mois <= 12; mois++) {
-            final YearMonth ym = YearMonth.of(annee, mois);
-            final LocalDate startDate = ym.atDay(1);
-            final LocalDate endDate = ym.atEndOfMonth();
-            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
-            if (mois == 1) {
-                initialBalance = perequation.montantReel();
-            }
-            final List<OperationAffichage> opsMois =
-                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
-            for (final OperationAffichage op : opsMois) {
-                final boolean estSoldeDebutFictif =
-                        op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE;
-                if (mois > 1 && estSoldeDebutFictif) {
-                    continue;
-                }
-                operationsAnnee.add(op);
-            }
-        }
-        operationsList.setAll(operationsAnnee);
-    }
-
-    @Override
     protected List<TableColumn<OperationAffichage, ?>> recupererColonnesOrdonnees(
             final TableColumn<OperationAffichage, ?> colDate,
             final TableColumn<OperationAffichage, ?> colLabel,
@@ -220,7 +179,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
         final TableColumn<OperationAffichage, Nature> colNature = new TableColumn<>("Nature");
         colNature.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(mapNature.get(data.getValue().idNature())));
-        colNature.setCellFactory(column -> new TableCell<>() {
+        colNature.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final Nature item, final boolean empty) {
                 super.updateItem(item, empty);
@@ -266,7 +225,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
 
             return new ReadOnlyObjectWrapper<>(GestionEuros.arrondirEuros(runningBalance));
         });
-        colSolde.setCellFactory(column -> new TableCell<>() {
+        colSolde.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);
@@ -292,11 +251,11 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                                                 final Button btnDuplicateVirement,
                                                 final Button btnClose) {
         final Button btnAddOperation = new Button("Nouvelle opération");
-        btnAddOperation.setOnAction(e -> handleEditOrAddOperation(null, false));
+        btnAddOperation.setOnAction(_ -> handleEditOrAddOperation(null, false));
         final Button btnAddVirement = new Button("Nouveau Virement");
-        btnAddVirement.setOnAction(e -> handleEditOrAddVirement(null, false));
+        btnAddVirement.setOnAction(_ -> handleEditOrAddVirement(null, false));
         final Button btnPerequation = new Button("Ajouter une Péréquation");
-        btnPerequation.setOnAction(e -> ajouterPerequation());
+        btnPerequation.setOnAction(_ -> ajouterPerequation());
 
         return List.of(btnAddOperation, btnDuplicate, btnPerequation, btnAddVirement,
                 btnDuplicateVirement, btnClose);
@@ -307,6 +266,47 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                                                     final boolean duplicate) {
         return new OperationDialog(this, comptes, natures, idCompte, ID_EMPTY, operationToEdit,
                 duplicate, dateParDefautPourMoisCourant());
+    }
+
+    @Override
+    protected void chargerOperations() {
+        if (!vueAnnuelle) {
+            final LocalDate startDate = anneeMoisCourant.atDay(1);
+            final LocalDate endDate = anneeMoisCourant.atEndOfMonth();
+
+            // 💡 Via repository :
+            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
+            initialBalance = perequation.montantReel();
+            final List<OperationAffichage> operationAffichages =
+                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
+
+            // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
+            operationsList.setAll(operationAffichages);
+            return;
+        }
+
+        final int annee = anneeMoisCourant.getYear();
+        final List<OperationAffichage> operationsAnnee = new java.util.ArrayList<>();
+        for (int mois = 1; mois <= 12; mois++) {
+            final YearMonth ym = YearMonth.of(annee, mois);
+            final LocalDate startDate = ym.atDay(1);
+            final LocalDate endDate = ym.atEndOfMonth();
+            final Perequation perequation = calculParMois.dernierPerequation(startDate, idCompte);
+            if (mois == 1) {
+                initialBalance = perequation.montantReel();
+            }
+            final List<OperationAffichage> opsMois =
+                    calculParMois.genererListeOperationsMois(idCompte, endDate, perequation);
+            for (final OperationAffichage op : opsMois) {
+                final boolean estSoldeDebutFictif =
+                        op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE;
+                if (mois > 1 && estSoldeDebutFictif) {
+                    continue;
+                }
+                operationsAnnee.add(op);
+            }
+        }
+        operationsList.setAll(operationsAnnee);
     }
 
     @Override

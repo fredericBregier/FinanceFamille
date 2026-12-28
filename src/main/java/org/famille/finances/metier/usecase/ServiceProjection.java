@@ -125,8 +125,7 @@ public class ServiceProjection {
     private boolean aSoldeIntermediaireNegatif(final List<OperationAffichage> ops,
                                                final BigDecimal soldeInitial) {
         BigDecimal running = soldeInitial != null ? soldeInitial : BigDecimal.ZERO;
-        for (int i = 0; i < ops.size(); i++) {
-            final OperationAffichage op = ops.get(i);
+        for (final OperationAffichage op : ops) {
             if (op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE) {
                 continue;
             }
@@ -143,30 +142,6 @@ public class ServiceProjection {
             }
         }
         return false;
-    }
-
-    public List<LigneProjectionMensuelle> construireLignesCroisees(
-            final List<PointProjectionMensuel> points, final List<Long> comptesOrdonnesIds) {
-        final Map<YearMonth, Map<Long, BigDecimal>> parMois = new TreeMap<>();
-
-        for (final PointProjectionMensuel pt : points) {
-            parMois.computeIfAbsent(pt.mois(), k -> new LinkedHashMap<>())
-                    .put(pt.compteId(), pt.soldeDebutMois());
-        }
-
-        final List<LigneProjectionMensuelle> lignes = new ArrayList<>(parMois.size());
-        for (final var entry : parMois.entrySet()) {
-            final YearMonth mois = entry.getKey();
-            final Map<Long, BigDecimal> mapComptes = entry.getValue();
-
-            BigDecimal somme = BigDecimal.ZERO;
-            for (final Long compteId : comptesOrdonnesIds) {
-                somme = somme.add(mapComptes.getOrDefault(compteId, BigDecimal.ZERO));
-            }
-            lignes.add(new LigneProjectionMensuelle(mois, mapComptes,
-                    GestionEuros.arrondirEuros(somme)));
-        }
-        return lignes;
     }
 
     public List<PointProjectionMensuel> trierPoints(final List<PointProjectionMensuel> points) {
@@ -208,7 +183,7 @@ public class ServiceProjection {
                 for (final var entry : cached.get().entrySet()) {
                     if (entry.getValue().passageNegatif()) {
                         passagesParMois
-                                .computeIfAbsent(entry.getKey(), k -> new HashSet<>())
+                                .computeIfAbsent(entry.getKey(), _ -> new HashSet<>())
                                 .add(compte.id());
                     }
                 }
@@ -237,7 +212,7 @@ public class ServiceProjection {
                                     pereqAvant.montantReel(), neg));
                     if (neg) {
                         passagesParMois
-                                .computeIfAbsent(courant, k -> new HashSet<>())
+                                .computeIfAbsent(courant, _ -> new HashSet<>())
                                 .add(compte.id());
                     }
                 }
@@ -261,7 +236,7 @@ public class ServiceProjection {
         final Map<Integer, Set<Long>> passagesParAnnee = new LinkedHashMap<>();
         for (final var entry : passagesNegatifsMensuels.entrySet()) {
             final int annee = entry.getKey().getYear();
-            passagesParAnnee.computeIfAbsent(annee, k -> new HashSet<>()).addAll(entry.getValue());
+            passagesParAnnee.computeIfAbsent(annee, _ -> new HashSet<>()).addAll(entry.getValue());
         }
 
         final List<LigneProjectionMensuelle> resultat = new ArrayList<>(lignesBase.size());
@@ -294,7 +269,7 @@ public class ServiceProjection {
         final Map<YearMonth, Map<Long, BigDecimal>> parMois = new TreeMap<>();
 
         for (final PointProjectionMensuel pt : points) {
-            parMois.computeIfAbsent(pt.mois(), k -> new LinkedHashMap<>())
+            parMois.computeIfAbsent(pt.mois(), _ -> new LinkedHashMap<>())
                     .put(pt.compteId(), pt.soldeDebutMois());
         }
 

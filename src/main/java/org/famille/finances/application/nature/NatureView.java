@@ -94,7 +94,7 @@ public class NatureView {
     }
 
     private void gererLesInteractions() {
-        tableView.setRowFactory(tv -> {
+        tableView.setRowFactory(_ -> {
             final TableRow<Nature> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && (!row.isEmpty())) {
@@ -104,7 +104,7 @@ public class NatureView {
             final ContextMenu contextMenu = new ContextMenu();
             final MenuItem deleteItem = new MenuItem("Supprimer la Nature");
 
-            deleteItem.setOnAction(e -> {
+            deleteItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     handleDeleteNature(row.getItem());
                 }
@@ -113,7 +113,7 @@ public class NatureView {
             contextMenu.getItems().add(deleteItem);
 
             final MenuItem detailItem = new MenuItem("Afficher le détail par mois");
-            detailItem.setOnAction(e -> {
+            detailItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     afficherDetail(row.getItem());
                 }
@@ -121,7 +121,7 @@ public class NatureView {
             contextMenu.getItems().add(detailItem);
 
             final MenuItem resumeItem = new MenuItem("Afficher le résumé par Nature");
-            resumeItem.setOnAction(e -> {
+            resumeItem.setOnAction(_ -> {
                 if (!row.isEmpty()) {
                     afficherResume(row.getItem());
                 }

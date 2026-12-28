@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Utilitaire d'export PNG pour les vues de projection.
@@ -61,9 +62,12 @@ public final class ProjectionExportHelper {
         if (home != null && !home.isBlank()) {
             final File dossierHome = new File(home);
             if (dossierHome.isDirectory()) {
-                final File downloads = new File(dossierHome, "Downloads");
-                if (downloads.isDirectory()) {
-                    return downloads;
+                final List<String> candidats = List.of("Downloads", "Téléchargements");
+                for (final String nom : candidats) {
+                    final File dir = new File(dossierHome, nom);
+                    if (dir.isDirectory() && dir.canWrite()) {
+                        return dir;
+                    }
                 }
                 return dossierHome;
             }

@@ -105,7 +105,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
                 return null; // Non utilisé pour un ComboBox standard non éditable
             }
         });
-        natureCombo.valueProperty().addListener((obs, oldValue, newValue) -> {
+        natureCombo.valueProperty().addListener((_, _, newValue) -> {
             if (newValue != null) {
                 // 1. Mettre à jour l'ID cible selon l'objet sélectionné
                 // (par exemple : targetId = newValue.id();)
@@ -130,7 +130,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         colDateDebut.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(data.getValue().debut()));
         colDateDebut.setPrefWidth(PREF_WIDTH_COL);
-        colDateDebut.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+        colDateDebut.setCellFactory(_ -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(final java.time.LocalDate date, final boolean empty) {
                 super.updateItem(date, empty);
@@ -145,7 +145,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         final TableColumn<OperationAffichage, LocalDate> colDateFin = new TableColumn<>("Date Fin");
         colDateFin.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().fin()));
         colDateFin.setPrefWidth(PREF_WIDTH_COL);
-        colDateFin.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+        colDateFin.setCellFactory(_ -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(final java.time.LocalDate date, final boolean empty) {
                 super.updateItem(date, empty);
@@ -189,7 +189,7 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
         colCompte.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(mapCompte.get(data.getValue().idCompte())));
         colCompte.setPrefWidth(PREF_WIDTH);
-        colCompte.setCellFactory(column -> new TableCell<>() {
+        colCompte.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final Compte item, final boolean empty) {
                 super.updateItem(item, empty);

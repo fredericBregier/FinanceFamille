@@ -182,7 +182,7 @@ public class DialogueConfiguration extends Dialog<Void> {
         final Button btnForcerNettoyage =
                 new Button("Forcer le nettoyage (caches & péréquations auto)");
         btnForcerNettoyage.setDisable(onForcerNettoyage == null);
-        btnForcerNettoyage.setOnAction(e -> {
+        btnForcerNettoyage.setOnAction(_ -> {
             if (onForcerNettoyage == null) {
                 return;
             }
@@ -195,7 +195,7 @@ public class DialogueConfiguration extends Dialog<Void> {
             confirm.setContentText(
                     "Les péréquations et intérêts automatiques seront recalculés au prochain " +
                             "affichage.");
-            confirm.showAndWait().filter(r -> r == ButtonType.OK).ifPresent(r -> {
+            confirm.showAndWait().filter(r -> r == ButtonType.OK).ifPresent(_ -> {
                 onForcerNettoyage.run();
                 final Alert info = new Alert(Alert.AlertType.INFORMATION);
                 if (proprietaire != null) {
@@ -249,21 +249,21 @@ public class DialogueConfiguration extends Dialog<Void> {
                                   final TextField champCheminBdd, final Button btnParcourirBdd,
                                   final TextField champCheminSauvegarde,
                                   final Button btnParcourirSauvegarde) {
-        rbHistorique.selectedProperty().addListener((obs, oldVal, selected) -> {
+        rbHistorique.selectedProperty().addListener((_, _, selected) -> {
             if (Boolean.TRUE.equals(selected)) {
                 mettreAJourEtatChampsBase(false, comboHistorique, champNomBase, btnParcourirBase,
                         champCheminBdd, btnParcourirBdd);
             }
         });
 
-        rbNouvelleBase.selectedProperty().addListener((obs, oldVal, selected) -> {
+        rbNouvelleBase.selectedProperty().addListener((_, _, selected) -> {
             if (Boolean.TRUE.equals(selected)) {
                 mettreAJourEtatChampsBase(true, comboHistorique, champNomBase, btnParcourirBase,
                         champCheminBdd, btnParcourirBdd);
             }
         });
 
-        btnParcourirBase.setOnAction(e -> {
+        btnParcourirBase.setOnAction(_ -> {
             final Path choisi = selectionnerFichierBase();
             if (choisi != null) {
                 champNomBase.setText(extraireNomBaseH2(choisi));
@@ -273,14 +273,14 @@ public class DialogueConfiguration extends Dialog<Void> {
             }
         });
 
-        btnParcourirBdd.setOnAction(e -> {
+        btnParcourirBdd.setOnAction(_ -> {
             final Path dossier = selectionnerDossier(champCheminBdd.getText());
             if (dossier != null) {
                 champCheminBdd.setText(formaterCheminPourConfig(dossier));
             }
         });
 
-        btnParcourirSauvegarde.setOnAction(e -> {
+        btnParcourirSauvegarde.setOnAction(_ -> {
             final Path dossier = selectionnerDossier(champCheminSauvegarde.getText());
             if (dossier != null) {
                 champCheminSauvegarde.setText(formaterCheminPourConfig(dossier));

@@ -362,7 +362,7 @@ public class CalculParMois {
         for (final Operation op : operationsPlage) {
             if (op.typeFrequence() == TypeFrequence.UNIQUE) {
                 if (op.debut() != null) {
-                    opsUniquesParDate.computeIfAbsent(op.debut(), k -> new ArrayList<>()).add(op);
+                    opsUniquesParDate.computeIfAbsent(op.debut(), _ -> new ArrayList<>()).add(op);
                 }
             } else {
                 opsRecurrentes.add(op);

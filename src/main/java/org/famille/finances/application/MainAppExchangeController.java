@@ -78,13 +78,13 @@ public class MainAppExchangeController {
             }
         };
 
-        tache.setOnSucceeded(e -> {
+        tache.setOnSucceeded(_ -> {
             bouton.setDisable(false);
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
                     "Archive créée :\n" + tache.getValue());
         });
 
-        tache.setOnFailed(e -> {
+        tache.setOnFailed(_ -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR,
@@ -126,13 +126,13 @@ public class MainAppExchangeController {
             }
         };
 
-        tache.setOnSucceeded(e -> {
+        tache.setOnSucceeded(_ -> {
             bouton.setDisable(false);
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde SQL",
                     "Export terminé :\n" + tache.getValue());
         });
 
-        tache.setOnFailed(e -> {
+        tache.setOnFailed(_ -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur de sauvegarde",
@@ -172,7 +172,7 @@ public class MainAppExchangeController {
             }
         };
 
-        tache.setOnSucceeded(e -> {
+        tache.setOnSucceeded(_ -> {
             bouton.setDisable(false);
             gestionCache.viderCache();
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Importation SQL",
@@ -180,7 +180,7 @@ public class MainAppExchangeController {
 
         });
 
-        tache.setOnFailed(e -> {
+        tache.setOnFailed(_ -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur d'importation",
@@ -218,7 +218,7 @@ public class MainAppExchangeController {
                 return exportJsonService.exportToFile(cible);
             }
         };
-        tache.setOnSucceeded(ev -> {
+        tache.setOnSucceeded(_ -> {
             final Path out = tache.getValue();
             long taille = 0L;
             try {
@@ -229,7 +229,7 @@ public class MainAppExchangeController {
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Export JSON",
                     "Export terminé :\n" + out + "\nTaille : " + taille + " octets");
         });
-        tache.setOnFailed(ev -> MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR,
+        tache.setOnFailed(_ -> MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR,
                 "Erreur export JSON",
                 tache.getException() != null ? tache.getException().getMessage() :
                         "Erreur inconnue."));
@@ -263,7 +263,7 @@ public class MainAppExchangeController {
                 return new ImportOutcome(backupZip, report);
             }
         };
-        tache.setOnSucceeded(ev -> {
+        tache.setOnSucceeded(_ -> {
             bouton.setDisable(false);
             final ImportOutcome outcome = tache.getValue();
             try {
@@ -278,7 +278,7 @@ public class MainAppExchangeController {
                     "Sauvegarde auto :\n" + outcome.backupZip() + "\n\nImporté (" +
                             choisi.getName() + ") :\n" + outcome.report().formatResume());
         });
-        tache.setOnFailed(ev -> {
+        tache.setOnFailed(_ -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
             MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur import JSON",
