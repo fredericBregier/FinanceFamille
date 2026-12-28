@@ -29,11 +29,14 @@ public class ServiceProjection {
 
     private final CalculParMois calculParMois;
     private final JfxMetierInterface jfxMetierInterface;
+    private final CalculDeltaAjustement calculDeltaAjustement;
 
     public ServiceProjection(final CalculParMois calculParMois,
-                             final JfxMetierInterface jfxMetierInterface) {
+                             final JfxMetierInterface jfxMetierInterface,
+                             final CalculDeltaAjustement calculDeltaAjustement) {
         this.calculParMois = Objects.requireNonNull(calculParMois);
         this.jfxMetierInterface = jfxMetierInterface;
+        this.calculDeltaAjustement = Objects.requireNonNull(calculDeltaAjustement);
     }
 
     /**
@@ -64,6 +67,17 @@ public class ServiceProjection {
         final List<PointProjectionMensuel> resultats = new ArrayList<>();
 
         for (final Compte compte : comptes) {
+            final var cached = calculDeltaAjustement.recupererCacheProjectionPlage(
+                    compte.id(), moisDebut, moisFin);
+            if (cached.isPresent()) {
+                for (final var entry : cached.get().entrySet()) {
+                    resultats.add(new PointProjectionMensuel(
+                            compte.id(), compte.nom(), entry.getKey(),
+                            entry.getValue().soldeDebutMois()));
+                }
+                continue;
+            }
+
             // 1. Calcule et persiste une seule fois les péréquations / intérêts manquants
             calculParMois.dernierPerequation(borneFin, compte.id());
 
@@ -72,11 +86,30 @@ public class ServiceProjection {
                     jfxMetierInterface.listerPerequationsPourCompte(compte.id(), borneDebut,
                             borneFin, Optional.of(Boolean.TRUE));
 
+            final Map<YearMonth, Perequation> pereqParMois = new LinkedHashMap<>();
             for (final Perequation p : perequations) {
                 final YearMonth mois = YearMonth.from(p.date());
+                pereqParMois.put(mois, p);
                 resultats.add(new PointProjectionMensuel(compte.id(), compte.nom(), mois,
                         p.montantReel()));
             }
+
+            final Map<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois> aCacher =
+                    new LinkedHashMap<>();
+            YearMonth courant = moisDebut;
+            while (!courant.isAfter(moisFin)) {
+                final Perequation pereqAvant = pereqParMois.get(courant);
+                if (pereqAvant != null) {
+                    final List<OperationAffichage> ops = calculParMois.genererListeOperationsMois(
+                            compte.id(), courant.atDay(1), pereqAvant);
+                    final boolean neg = aSoldeIntermediaireNegatif(ops, pereqAvant.montantReel());
+                    aCacher.put(courant,
+                            new CalculDeltaAjustement.EntreeCacheProjectionMois(
+                                    pereqAvant.montantReel(), neg));
+                }
+                courant = courant.plusMonths(1);
+            }
+            calculDeltaAjustement.mettreEnCacheProjectionCompte(compte.id(), aCacher);
         }
         return resultats;
     }
@@ -143,6 +176,19 @@ public class ServiceProjection {
         final Map<YearMonth, Set<Long>> passagesParMois = new TreeMap<>();
 
         for (final Compte compte : comptes) {
+            final var cached = calculDeltaAjustement.recupererCacheProjectionPlage(
+                    compte.id(), moisDebut, moisFin);
+            if (cached.isPresent()) {
+                for (final var entry : cached.get().entrySet()) {
+                    if (entry.getValue().passageNegatif()) {
+                        passagesParMois
+                                .computeIfAbsent(entry.getKey(), k -> new HashSet<>())
+                                .add(compte.id());
+                    }
+                }
+                continue;
+            }
+
             final List<Perequation> perequations =
                     jfxMetierInterface.listerPerequationsPourCompte(compte.id(), borneDebut,
                             borneFin, Optional.of(Boolean.TRUE));
@@ -151,13 +197,19 @@ public class ServiceProjection {
                 pereqParMois.put(YearMonth.from(p.date()), p);
             }
 
+            final Map<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois> aCacher =
+                    new LinkedHashMap<>();
             YearMonth courant = moisDebut;
             while (!courant.isAfter(moisFin)) {
                 final Perequation pereqAvant = pereqParMois.get(courant);
                 if (pereqAvant != null) {
                     final List<OperationAffichage> ops = calculParMois.genererListeOperationsMois(
                             compte.id(), courant.atDay(1), pereqAvant);
-                    if (aSoldeIntermediaireNegatif(ops, pereqAvant.montantReel())) {
+                    final boolean neg = aSoldeIntermediaireNegatif(ops, pereqAvant.montantReel());
+                    aCacher.put(courant,
+                            new CalculDeltaAjustement.EntreeCacheProjectionMois(
+                                    pereqAvant.montantReel(), neg));
+                    if (neg) {
                         passagesParMois
                                 .computeIfAbsent(courant, k -> new HashSet<>())
                                 .add(compte.id());
@@ -165,6 +217,7 @@ public class ServiceProjection {
                 }
                 courant = courant.plusMonths(1);
             }
+            calculDeltaAjustement.mettreEnCacheProjectionCompte(compte.id(), aCacher);
         }
         return passagesParMois;
     }
