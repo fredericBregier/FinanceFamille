@@ -94,6 +94,8 @@ public class ProjectionsView {
     private final Spinner<Integer> spinnerNbAnnees;
     private final ToggleButton btnModeTableau = new ToggleButton("Tableau");
     private final ToggleButton btnModeGraphe = new ToggleButton("Graphe");
+    private final ToggleButton btnGranulariteMensuel = new ToggleButton("Mensuel");
+    private final ToggleButton btnGranulariteAnnuel = new ToggleButton("Annuel");
     private final PauseTransition debounceCalcul = new PauseTransition(Duration.millis(180));
     private final Button btnExportPng = new Button("Export PNG");
     private final Button btnToutCocher = new Button("Tout cocher");
@@ -209,6 +211,22 @@ public class ProjectionsView {
             appliquerModeAffichage(newT == btnModeTableau);
         });
 
+        final ToggleGroup groupeGranularite = new ToggleGroup();
+        btnGranulariteMensuel.setMinWidth(Region.USE_PREF_SIZE);
+        btnGranulariteAnnuel.setMinWidth(Region.USE_PREF_SIZE);
+        btnGranulariteMensuel.setToggleGroup(groupeGranularite);
+        btnGranulariteAnnuel.setToggleGroup(groupeGranularite);
+        btnGranulariteMensuel.setSelected(true);
+        groupeGranularite.selectedToggleProperty().addListener((obs, oldT, newT) -> {
+            if (newT == null && oldT != null) {
+                oldT.setSelected(true);
+                return;
+            }
+            planifierCalculProjection();
+        });
+
+        lineChart.setCreateSymbols(false);
+
         btnExportPng.setOnAction(e -> exporterGraphePng());
 
         btnToutCocher.setOnAction(e -> {
@@ -229,7 +247,8 @@ public class ProjectionsView {
         final HBox ligneActions = new HBox(OutilsJfx.SPACING);
         ligneActions.setAlignment(Pos.CENTER_LEFT);
         ligneActions.getChildren()
-                .addAll(new Label("Affichage :"), btnModeTableau, btnModeGraphe,
+                .addAll(new Label("Pas :"), btnGranulariteMensuel, btnGranulariteAnnuel,
+                        new Label("Affichage :"), btnModeTableau, btnModeGraphe,
                         btnExportPng);
 
         final VBox barre = new VBox(OutilsJfx.SPACING);
@@ -396,13 +415,16 @@ public class ProjectionsView {
         };
 
         task.setOnSucceeded(e -> {
-            final List<PointProjectionMensuel> points =
+            final boolean annuel = btnGranulariteAnnuel.isSelected();
+            final List<PointProjectionMensuel> pointsBruts =
                     serviceProjection.trierPoints(task.getValue());
+            final List<PointProjectionMensuel> points =
+                    annuel ? agregerPointsAnnuels(pointsBruts) : pointsBruts;
             lignesProjection.setAll(points);
-            reconstruireColonnesTable(comptesOrdonnes);
+            reconstruireColonnesTable(comptesOrdonnes, annuel);
             lignesTable.setAll(
                     serviceProjection.construireLignesCroisees(points, comptesIdsOrdonnes));
-            mettreAJourGraphe(points);
+            mettreAJourGraphe(points, annuel);
         });
 
         task.setOnFailed(e -> {
@@ -418,6 +440,10 @@ public class ProjectionsView {
     }
 
     private void mettreAJourGraphe(final List<PointProjectionMensuel> points) {
+        mettreAJourGraphe(points, btnGranulariteAnnuel.isSelected());
+    }
+
+    private void mettreAJourGraphe(final List<PointProjectionMensuel> points, final boolean annuel) {
         compteMisEnAvantId = null;
         lineChart.getData().clear();
         axeMois.getCategories().clear();
@@ -431,7 +457,9 @@ public class ProjectionsView {
 
         final Map<Long, XYChart.Series<String, Number>> seriesParCompte = new LinkedHashMap<>();
         for (final PointProjectionMensuel pt : points) {
-            final String libelleMois = pt.mois().format(FORMAT_MOIS_ANNEE);
+            final String libelleMois = annuel
+                    ? String.valueOf(pt.mois().getYear())
+                    : pt.mois().format(FORMAT_MOIS_ANNEE);
             final XYChart.Series<String, Number> serie =
                     seriesParCompte.computeIfAbsent(pt.compteId(), id -> {
                         final XYChart.Series<String, Number> s = new XYChart.Series<>();
@@ -471,15 +499,20 @@ public class ProjectionsView {
                 }
                 for (final XYChart.Data<String, Number> d : serie.getData()) {
                     if (d.getNode() != null) {
-                        d.getNode().setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
+                        d.getNode().setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                        d.getNode().setVisible(false);
                     }
                     d.nodeProperty().addListener((obs, oldN, newN) -> {
                         if (newN != null) {
-                            newN.setStyle(BACKGROUND_COLOR + couleur + BACKGROUND_INSETS);
+                            newN.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                            newN.setVisible(false);
                         }
                     });
                 }
             });
+            // Les symboles des points sont déjà masqués via d.getNode() ;
+            // ne pas masquer .chart-line-symbol globalement car la légende utilise aussi cette classe.
+            synchroniserLegende(seriesParCompte, couleurParNomCompte);
         });
     }
 
@@ -575,9 +608,8 @@ public class ProjectionsView {
 
         for (final XYChart.Data<String, Number> point : serie.getData()) {
             if (point.getNode() != null) {
-                final double opacitePoint = (aucunFiltre || estSelectionne) ? 1.0 : 0.25;
-                point.getNode().setStyle(BACKGROUND_COLOR + couleurHex +
-                        ", white; -fx-background-insets: 0, 2; -fx-opacity: " + opacitePoint + ";");
+                point.getNode().setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                point.getNode().setVisible(false);
             }
         }
     }
@@ -591,15 +623,43 @@ public class ProjectionsView {
         return null;
     }
 
+    private List<PointProjectionMensuel> agregerPointsAnnuels(
+            final List<PointProjectionMensuel> points) {
+        final Map<String, PointProjectionMensuel> dernierParCompteEtAnnee = new LinkedHashMap<>();
+        for (final PointProjectionMensuel pt : points) {
+            final String cle = pt.compteId() + "_" + pt.mois().getYear();
+            final PointProjectionMensuel existant = dernierParCompteEtAnnee.get(cle);
+            if (existant == null || pt.mois().isAfter(existant.mois())) {
+                dernierParCompteEtAnnee.put(cle, pt);
+            }
+        }
+        final List<PointProjectionMensuel> agrege = new ArrayList<>(dernierParCompteEtAnnee.size());
+        for (final PointProjectionMensuel pt : dernierParCompteEtAnnee.values()) {
+            agrege.add(new PointProjectionMensuel(
+                    pt.compteId(),
+                    pt.nomCompte(),
+                    YearMonth.of(pt.mois().getYear(), Month.DECEMBER),
+                    pt.soldeDebutMois()
+            ));
+        }
+        return serviceProjection.trierPoints(agrege);
+    }
+
     private void reconstruireColonnesTable(final List<CompteColonne> comptesSelectionnes) {
+        reconstruireColonnesTable(comptesSelectionnes, btnGranulariteAnnuel.isSelected());
+    }
+
+    private void reconstruireColonnesTable(final List<CompteColonne> comptesSelectionnes,
+                                             final boolean annuel) {
         tableView.getColumns().clear();
         final List<TableColumn<LigneProjectionMensuelle, ?>> colonnes = new ArrayList<>();
 
-        // 1. Colonne Date (mois/année)
+        // 1. Colonne Date (mois/année ou année)
         final TableColumn<LigneProjectionMensuelle, String> colDate = new TableColumn<>("Date");
         colDate.setPrefWidth(PREF_WIDTH_COL_SMALL);
         colDate.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
-                cell.getValue().mois().format(FORMAT_MOIS_ANNEE)));
+                annuel ? String.valueOf(cell.getValue().mois().getYear())
+                       : cell.getValue().mois().format(FORMAT_MOIS_ANNEE)));
         colonnes.add(colDate);
 
         // 2. Une colonne par compte sélectionné (avec couleur PaletteCompte)
@@ -641,8 +701,12 @@ public class ProjectionsView {
                 }
                 setText(OutilsJfx.decimalFormat().format(montant));
                 setAlignment(Pos.CENTER_RIGHT);
-                final String poids = gras ? "-fx-font-weight: bold;" : "";
-                setStyle("-fx-text-fill: " + couleurHex + "; " + poids);
+                if (montant.compareTo(BigDecimal.ZERO) < 0) {
+                    setStyle("-fx-text-fill: #9b1c1c; -fx-background-color: #fde8e8; -fx-font-weight: bold;");
+                } else {
+                    final String poids = gras ? "-fx-font-weight: bold;" : "";
+                    setStyle("-fx-text-fill: " + couleurHex + "; " + poids);
+                }
             }
         };
     }
