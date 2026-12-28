@@ -407,23 +407,38 @@ public class ProjectionsView {
         final YearMonth moisDebut = bornes[0];
         final YearMonth moisFin = bornes[1];
 
-        final Task<List<PointProjectionMensuel>> task = new Task<>() {
+        final record ResultatProjection(
+                List<PointProjectionMensuel> points,
+                Map<YearMonth, Set<Long>> passagesNegatifs
+        ) {}
+
+        final Task<ResultatProjection> task = new Task<>() {
             @Override
-            protected List<PointProjectionMensuel> call() {
-                return serviceProjection.projeterSoldesDebutMois(comptesIds, moisDebut, moisFin);
+            protected ResultatProjection call() {
+                final List<PointProjectionMensuel> pts =
+                        serviceProjection.projeterSoldesDebutMois(comptesIds, moisDebut, moisFin);
+                final Map<YearMonth, Set<Long>> passages =
+                        serviceProjection.detecterPassagesNegatifsMensuels(
+                                comptesIds, moisDebut, moisFin);
+                return new ResultatProjection(pts, passages);
             }
         };
 
         task.setOnSucceeded(e -> {
+            final ResultatProjection res = task.getValue();
             final boolean annuel = btnGranulariteAnnuel.isSelected();
             final List<PointProjectionMensuel> pointsBruts =
-                    serviceProjection.trierPoints(task.getValue());
+                    serviceProjection.trierPoints(res.points());
             final List<PointProjectionMensuel> points =
                     annuel ? agregerPointsAnnuels(pointsBruts) : pointsBruts;
             lignesProjection.setAll(points);
             reconstruireColonnesTable(comptesOrdonnes, annuel);
-            lignesTable.setAll(
-                    serviceProjection.construireLignesCroisees(points, comptesIdsOrdonnes));
+            final List<LigneProjectionMensuelle> lignesCroisees = annuel
+                    ? serviceProjection.construireLignesCroiseesAnnuelles(
+                            points, comptesIdsOrdonnes, res.passagesNegatifs())
+                    : serviceProjection.construireLignesCroisees(
+                            points, comptesIdsOrdonnes, res.passagesNegatifs());
+            lignesTable.setAll(lignesCroisees);
             mettreAJourGraphe(points, annuel);
         });
 
@@ -671,7 +686,7 @@ public class ProjectionsView {
             colCompte.setPrefWidth(PREF_WIDTH_COL);
             colCompte.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(
                     cell.getValue().soldePourCompte(compte.id())));
-            colCompte.setCellFactory(col -> creerCelluleMontant(couleurHex, false));
+            colCompte.setCellFactory(col -> creerCelluleMontant(couleurHex, false, compte.id(), false));
             colonnes.add(colCompte);
         }
 
@@ -682,14 +697,14 @@ public class ProjectionsView {
         colGlobal.setMaxWidth(Double.MAX_VALUE);
         colGlobal.setCellValueFactory(
                 cell -> new ReadOnlyObjectWrapper<>(cell.getValue().soldeGlobal()));
-        colGlobal.setCellFactory(col -> creerCelluleMontant("#111111", true));
+        colGlobal.setCellFactory(col -> creerCelluleMontant("#111111", true, null, true));
         colonnes.add(colGlobal);
 
         tableView.getColumns().setAll(colonnes);
     }
 
     private TableCell<LigneProjectionMensuelle, BigDecimal> creerCelluleMontant(
-            final String couleurHex, final boolean gras) {
+            final String couleurHex, final boolean gras, final Long compteId, final boolean global) {
         return new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
@@ -701,8 +716,15 @@ public class ProjectionsView {
                 }
                 setText(OutilsJfx.decimalFormat().format(montant));
                 setAlignment(Pos.CENTER_RIGHT);
+                final LigneProjectionMensuelle ligne = getTableRow() != null ? getTableRow().getItem() : null;
+                final boolean passageNegatif = ligne != null && (
+                        global ? ligne.globalPassageNegatif() : ligne.aPassageNegatif(compteId)
+                );
                 if (montant.compareTo(BigDecimal.ZERO) < 0) {
                     setStyle("-fx-text-fill: #9b1c1c; -fx-background-color: #fde8e8; -fx-font-weight: bold;");
+                } else if (passageNegatif) {
+                    setStyle("-fx-text-fill: #92400e; -fx-background-color: #fef3c7; " +
+                            "-fx-font-weight: bold; -fx-font-style: italic;");
                 } else {
                     final String poids = gras ? "-fx-font-weight: bold;" : "";
                     setStyle("-fx-text-fill: " + couleurHex + "; " + poids);
