@@ -15,7 +15,7 @@ Puis copier le dossier target/quarkus-app + FinancesFamille.bat
 ou
 
 ```shell script
-jpackage --type app-image --name FinancesFamille --input target/quarkus-app --main-jar quarkus-run.jar --icon src/main/resources/la-finance.ico --dest distribution --app-version 1.0.3
+jpackage --type app-image --name FinancesFamille --input target/quarkus-app --main-jar quarkus-run.jar --icon src/main/resources/la-finance.ico --dest distribution --app-version 1.0.7
 ```
 
 Puis copier le dossier distribution
