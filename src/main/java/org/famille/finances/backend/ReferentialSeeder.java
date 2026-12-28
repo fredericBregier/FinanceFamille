@@ -26,23 +26,18 @@ public class ReferentialSeeder {
         if (natureRepository.findById(1L) == null) {
 
             em.createNativeQuery(INSERT_INTO + ConfigurationFinancesService.ID_SOLDE_OPERATION +
-                            ", 'SOLDE DE DEBUT DE MOIS')")
-                    .asStatement().execute();
+                    ", 'SOLDE DE DEBUT DE MOIS')").asStatement().execute();
             em.createNativeQuery(
-                            INSERT_INTO + ConfigurationFinancesService.ID_PEREQUATION_OPERATION +
-                                    ", 'PEREQUATION')")
-                    .asStatement().execute();
+                    INSERT_INTO + ConfigurationFinancesService.ID_PEREQUATION_OPERATION +
+                            ", 'PEREQUATION')").asStatement().execute();
             em.createNativeQuery(INSERT_INTO + ConfigurationFinancesService.ID_INTERETS_OPERATION +
-                            ", 'INTERETS')")
-                    .asStatement().execute();
+                    ", 'INTERETS')").asStatement().execute();
             em.createNativeQuery(INSERT_INTO + ConfigurationFinancesService.ID_VIREMENT_OPERATION +
-                            ", 'VIREMENT')")
-                    .asStatement().execute();
+                    ", 'VIREMENT')").asStatement().execute();
 
-            em.createNativeQuery(
-                            "ALTER SEQUENCE natureentity_seq RESTART WITH " + (
-                                    ConfigurationFinancesService.ID_VIREMENT_OPERATION + 1))
-                    .asStatement().execute();
+            em.createNativeQuery("ALTER SEQUENCE natureentity_seq RESTART WITH " +
+                            (ConfigurationFinancesService.ID_VIREMENT_OPERATION + 1)).asStatement()
+                    .execute();
         }
     }
 }

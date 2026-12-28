@@ -16,7 +16,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Spinner;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -26,6 +25,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
+import org.famille.finances.application.configuration.PreferencesFenetreJfx;
 import org.famille.finances.application.operation.OperationDialog;
 import org.famille.finances.application.operation.VirementDialog;
 import org.famille.finances.application.perequation.PerequationDialog;
@@ -187,7 +187,8 @@ public abstract class AbstractDetailOperationStage extends Stage {
             syncPickers.run();
             updateView.run();
         });
-        creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext, cmbMonth, spnYear, btnToday);
+        creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext, cmbMonth, spnYear,
+                btnToday);
 
         afficherNomDuMois(lblMonthYear);
 
@@ -204,10 +205,9 @@ public abstract class AbstractDetailOperationStage extends Stage {
     }
 
     protected void creerNavigateurMois(final HBox navBar, final Button btnPrevious,
-                                        final Label lblMonthYear, final Button btnNext,
-                                        final ComboBox<Month> cmbMonth,
-                                        final Spinner<Integer> spnYear,
-                                        final Button btnToday) {
+                                       final Label lblMonthYear, final Button btnNext,
+                                       final ComboBox<Month> cmbMonth,
+                                       final Spinner<Integer> spnYear, final Button btnToday) {
         creerNavigateurMois(navBar, btnPrevious, lblMonthYear, btnNext);
         if (cmbMonth != null && spnYear != null) {
             navBar.getChildren().addAll(new Label("Mois:"), cmbMonth, new Label("Année:"), spnYear);
@@ -221,11 +221,11 @@ public abstract class AbstractDetailOperationStage extends Stage {
                                                 final Label lblMonthYear, final Button btnNext);
 
     protected void deplacerPeriodePrecedente() {
-        anneeMoisCourant = anneeMoisCourant.minusMonths(1);
+        anneeMoisCourant = DetailPeriodeNavigator.moisPrecedent(anneeMoisCourant);
     }
 
     protected void deplacerPeriodeSuivante() {
-        anneeMoisCourant = anneeMoisCourant.plusMonths(1);
+        anneeMoisCourant = DetailPeriodeNavigator.moisSuivant(anneeMoisCourant);
     }
 
     protected void rafraichirAffichagePeriode() {
@@ -240,18 +240,16 @@ public abstract class AbstractDetailOperationStage extends Stage {
         }
     }
 
+    private void afficherNomDuMois(final Label lblMonthYear) {
+        lblMonthYear.setText(formaterLibellePeriode());
+    }
+
     protected String formaterLibellePeriode() {
         final String monthName =
                 anneeMoisCourant.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE);
         return monthName.substring(0, 1).toUpperCase() + monthName.substring(1) + " " +
                 anneeMoisCourant.getYear();
     }
-
-    private void afficherNomDuMois(final Label lblMonthYear) {
-        lblMonthYear.setText(formaterLibellePeriode());
-    }
-
-    protected abstract void chargerOperations();
 
     protected void setupOperationsView() {
         final TableColumn<OperationAffichage, LocalDate> colDate = new TableColumn<>("Date");
@@ -704,6 +702,8 @@ public abstract class AbstractDetailOperationStage extends Stage {
     protected abstract OperationDialog createOperationDialog(
             final OperationAffichage operationToEdit, final boolean duplicate);
 
+    protected abstract void chargerOperations();
+
     protected abstract VirementDialog createVirementDialog(final VirementAffichage operationToEdit,
                                                            final boolean duplicate);
 
@@ -717,5 +717,21 @@ public abstract class AbstractDetailOperationStage extends Stage {
             return aujourdHui;
         }
         return anneeMoisCourant.atDay(1);
+    }
+
+    protected void activerPersistenceTaille(final String cleFenetre) {
+        PreferencesFenetreJfx.restaurerTaille(this, cleFenetre);
+
+        widthProperty().addListener((obs, oldVal, newVal) -> {
+            if (isShowing()) {
+                PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre);
+            }
+        });
+        heightProperty().addListener((obs, oldVal, newVal) -> {
+            if (isShowing()) {
+                PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre);
+            }
+        });
+        setOnHidden(e -> PreferencesFenetreJfx.sauvegarderTaille(this, cleFenetre));
     }
 }

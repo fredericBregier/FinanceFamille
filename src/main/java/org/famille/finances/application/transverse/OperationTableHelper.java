@@ -7,32 +7,13 @@ import org.famille.finances.metier.dto.TypeTransaction;
 import org.famille.finances.metier.outils.GestionEuros;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
- * Formatage partagé des colonnes Date et Montant pour les vues de détail d'opérations.
+ * Formatage partagé des colonnes Montant pour les vues de détail d'opérations.
  */
 public final class OperationTableHelper {
 
-    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     private OperationTableHelper() {
-    }
-
-    public static void formatterColonneDate(
-            final TableColumn<OperationAffichage, LocalDate> colonne) {
-        colonne.setCellFactory(col -> new TableCell<>() {
-            @Override
-            protected void updateItem(final LocalDate date, final boolean empty) {
-                super.updateItem(date, empty);
-                if (empty || date == null) {
-                    setText(null);
-                } else {
-                    setText(date.format(FORMAT_DATE));
-                }
-            }
-        });
     }
 
     public static void formatterColonneMontant(
@@ -46,8 +27,8 @@ public final class OperationTableHelper {
                     setStyle("");
                     return;
                 }
-                final OperationAffichage row = getTableRow() != null
-                        ? getTableRow().getItem() : null;
+                final OperationAffichage row =
+                        getTableRow() != null ? getTableRow().getItem() : null;
                 setText(GestionEuros.formaterEuros(montant));
                 if (row == null) {
                     setStyle("");

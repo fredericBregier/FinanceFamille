@@ -17,11 +17,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SauvegardeConfigurationServiceTest {
 
-    @Mock
-    private ConfigurationFinancesService configurationService;
-
     @TempDir
     Path tempDir;
+    @Mock
+    private ConfigurationFinancesService configurationService;
 
     @Test
     void enregistrerSurchargesAutomatiquement_creeLeFichierProperties() throws IOException {
@@ -43,7 +42,8 @@ class SauvegardeConfigurationServiceTest {
         when(configurationService.dossierBdd()).thenReturn(tempDir.resolve("donnees"));
         when(configurationService.dossierSauvegardes()).thenReturn(tempDir.resolve("sauvegardes"));
 
-        final SauvegardeConfigurationService service = new SauvegardeConfigurationService(configurationService);
+        final SauvegardeConfigurationService service =
+                new SauvegardeConfigurationService(configurationService);
         service.enregistrerSurchargesAutomatiquement();
 
         assertThat(Files.exists(fichierConfig)).isTrue();

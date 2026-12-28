@@ -32,46 +32,7 @@ public class ExportJsonService {
         this.em = Objects.requireNonNull(em, "em ne doit pas etre null");
     }
 
-    @ActivateRequestContext
-    @Transactional
-    public Path exportToFile(final Path targetFile) throws IOException {
-        Objects.requireNonNull(targetFile, "targetFile ne doit pas etre null");
-        final String json = exportToJson();
-        final Path parent = targetFile.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        Files.writeString(targetFile, json, StandardCharsets.UTF_8);
-        return targetFile;
-    }
-
-    @ActivateRequestContext
-    @Transactional
-    public String exportToJson() {
-        final List<NatureEntity> natures = em.createQuery(
-                        "SELECT n FROM NatureEntity n ORDER BY n.id ASC", NatureEntity.class)
-                .getResultList();
-        final List<CompteEntity> comptes = em.createQuery(
-                        "SELECT c FROM CompteEntity c ORDER BY c.id ASC", CompteEntity.class)
-                .getResultList();
-        final List<TauxEntity> taux = em.createQuery(
-                        "SELECT t FROM TauxEntity t ORDER BY t.id ASC", TauxEntity.class)
-                .getResultList();
-        final List<OperationEntity> operations = em.createQuery(
-                        "SELECT o FROM OperationEntity o ORDER BY o.id ASC", OperationEntity.class)
-                .getResultList();
-        final List<PerequationEntity> perequations = em.createQuery(
-                        "SELECT p FROM PerequationEntity p ORDER BY p.id ASC",
-                        PerequationEntity.class)
-                .getResultList();
-
-        final StringBuilder sb = new StringBuilder(16_384);
-        sb.append("{\n");
-        sb.append("  \"formatVersion\": ").append(FORMAT_VERSION).append(",\n");
-        sb.append("  \"exportedAt\": ").append(jsonString(Instant.now().toString())).append(",\n");
-        sb.append("  \"source\": \"quarkus-h2\",\n");
-
-        // Natures
+    private static void ecrireNatures(final StringBuilder sb, final List<NatureEntity> natures) {
         sb.append("  \"natures\": [");
         for (int i = 0; i < natures.size(); i++) {
             final NatureEntity n = natures.get(i);
@@ -84,8 +45,9 @@ public class ExportJsonService {
             sb.append("    }");
         }
         sb.append(natures.isEmpty() ? "]\n" : "\n  ]\n");
+    }
 
-        // Comptes
+    private static void ecrireComptes(final StringBuilder sb, final List<CompteEntity> comptes) {
         sb.append("  ,\"comptes\": [");
         for (int i = 0; i < comptes.size(); i++) {
             final CompteEntity c = comptes.get(i);
@@ -102,8 +64,9 @@ public class ExportJsonService {
             sb.append("    }");
         }
         sb.append(comptes.isEmpty() ? "]\n" : "\n  ]\n");
+    }
 
-        // Taux
+    private static void ecrireTaux(final StringBuilder sb, final List<TauxEntity> taux) {
         sb.append("  ,\"taux\": [");
         for (int i = 0; i < taux.size(); i++) {
             final TauxEntity t = taux.get(i);
@@ -118,8 +81,10 @@ public class ExportJsonService {
             sb.append("    }");
         }
         sb.append(taux.isEmpty() ? "]\n" : "\n  ]\n");
+    }
 
-        // Operations
+    private static void ecrireOperations(final StringBuilder sb,
+                                         final List<OperationEntity> operations) {
         sb.append("  ,\"operations\": [");
         for (int i = 0; i < operations.size(); i++) {
             final OperationEntity o = operations.get(i);
@@ -143,8 +108,10 @@ public class ExportJsonService {
             sb.append("    }");
         }
         sb.append(operations.isEmpty() ? "]\n" : "\n  ]\n");
+    }
 
-        // Perequations
+    private static void ecrirePerequations(final StringBuilder sb,
+                                           final List<PerequationEntity> perequations) {
         sb.append("  ,\"perequations\": [");
         for (int i = 0; i < perequations.size(); i++) {
             final PerequationEntity p = perequations.get(i);
@@ -163,9 +130,6 @@ public class ExportJsonService {
             sb.append("    }");
         }
         sb.append(perequations.isEmpty() ? "]\n" : "\n  ]\n");
-
-        sb.append("}\n");
-        return sb.toString();
     }
 
     private static String jsonString(final String value) {
@@ -211,5 +175,68 @@ public class ExportJsonService {
 
     private static String jsonUuid(final UUID value) {
         return value == null ? "null" : jsonString(value.toString());
+    }
+
+    @ActivateRequestContext
+    @Transactional
+    public Path exportToFile(final Path targetFile) throws IOException {
+        Objects.requireNonNull(targetFile, "targetFile ne doit pas etre null");
+        final String json = exportToJson();
+        final Path parent = targetFile.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.writeString(targetFile, json, StandardCharsets.UTF_8);
+        return targetFile;
+    }
+
+    @ActivateRequestContext
+    @Transactional
+    public String exportToJson() {
+        final List<NatureEntity> natures = listerNatures();
+        final List<CompteEntity> comptes = listerComptes();
+        final List<TauxEntity> taux = listerTaux();
+        final List<OperationEntity> operations = listerOperations();
+        final List<PerequationEntity> perequations = listerPerequations();
+
+        final StringBuilder sb = new StringBuilder(16_384);
+        sb.append("{\n");
+        sb.append("  \"formatVersion\": ").append(FORMAT_VERSION).append(",\n");
+        sb.append("  \"exportedAt\": ").append(jsonString(Instant.now().toString())).append(",\n");
+        sb.append("  \"source\": \"quarkus-h2\",\n");
+
+        ecrireNatures(sb, natures);
+        ecrireComptes(sb, comptes);
+        ecrireTaux(sb, taux);
+        ecrireOperations(sb, operations);
+        ecrirePerequations(sb, perequations);
+
+        sb.append("}\n");
+        return sb.toString();
+    }
+
+    private List<NatureEntity> listerNatures() {
+        return em.createQuery("SELECT n FROM NatureEntity n ORDER BY n.id ASC", NatureEntity.class)
+                .getResultList();
+    }
+
+    private List<CompteEntity> listerComptes() {
+        return em.createQuery("SELECT c FROM CompteEntity c ORDER BY c.id ASC", CompteEntity.class)
+                .getResultList();
+    }
+
+    private List<TauxEntity> listerTaux() {
+        return em.createQuery("SELECT t FROM TauxEntity t ORDER BY t.id ASC", TauxEntity.class)
+                .getResultList();
+    }
+
+    private List<OperationEntity> listerOperations() {
+        return em.createQuery("SELECT o FROM OperationEntity o ORDER BY o.id ASC",
+                OperationEntity.class).getResultList();
+    }
+
+    private List<PerequationEntity> listerPerequations() {
+        return em.createQuery("SELECT p FROM PerequationEntity p ORDER BY p.id ASC",
+                PerequationEntity.class).getResultList();
     }
 }

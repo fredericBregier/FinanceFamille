@@ -47,10 +47,6 @@ public class JfxMetierInterface {
         return natureRepository.listNatures();
     }
 
-    public List<Nature> listerAllNatures() {
-        return natureRepository.listAllNatures();
-    }
-
     public Nature creerNature(final String libelle) {
         return natureRepository.creerNature(libelle);
     }
@@ -83,20 +79,17 @@ public class JfxMetierInterface {
     }
 
 
-    public List<Operation> recupererOperationsPlage(final long idCompte,
-                                                    final LocalDate dateDebut,
+    public List<Operation> recupererOperationsPlage(final long idCompte, final LocalDate dateDebut,
                                                     final LocalDate dateFinInclusive) {
         return operationRepository.recupererOperationsPlage(idCompte, dateDebut, dateFinInclusive);
     }
 
-    public List<Perequation> listerPerequationsPlage(final long idCompte,
-                                                     final LocalDate dateDebut,
+    public List<Perequation> listerPerequationsPlage(final long idCompte, final LocalDate dateDebut,
                                                      final LocalDate dateFinInclusive) {
         return perequationRepository.listerPerequationsPlage(idCompte, dateDebut, dateFinInclusive);
     }
 
-    public List<Perequation> listerInteretsPlage(final long idCompte,
-                                                 final LocalDate dateDebut,
+    public List<Perequation> listerInteretsPlage(final long idCompte, final LocalDate dateDebut,
                                                  final LocalDate dateFinInclusive) {
         return perequationRepository.listerInteretsPlage(idCompte, dateDebut, dateFinInclusive);
     }
@@ -265,8 +258,7 @@ public class JfxMetierInterface {
             if (op == null || op.debut() == null) {
                 continue;
             }
-            datesMinParCompte.merge(op.idCompte(), op.debut(),
-                    (a, b) -> a.isBefore(b) ? a : b);
+            datesMinParCompte.merge(op.idCompte(), op.debut(), (a, b) -> a.isBefore(b) ? a : b);
         }
         supprimerOperations(toDelete);
         supprimerNature(toDelete);
@@ -291,9 +283,8 @@ public class JfxMetierInterface {
             if (compte == null) {
                 continue;
             }
-            final LocalDate dateRef = compte.dateDebut() != null
-                    ? compte.dateDebut().minusDays(1)
-                    : LocalDate.MIN;
+            final LocalDate dateRef =
+                    compte.dateDebut() != null ? compte.dateDebut().minusDays(1) : LocalDate.MIN;
             supprimerInteretsEtPerequationsDuLendemain(compte.id(), dateRef);
         }
     }

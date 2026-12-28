@@ -212,8 +212,8 @@ public class DialogueConfiguration extends Dialog<Void> {
         lblSecours.setStyle(
                 "-fx-text-fill: #6c757d;"); // Couleur atténuée explicite pour éviter le warning
         // CSS JavaFX
-        final VBox ongletGraphiquesContenu = new VBox(SPACING, grilleGraphiques,
-                new Separator(), new HBox(SPACING, lblSecours, btnForcerNettoyage));
+        final VBox ongletGraphiquesContenu = new VBox(SPACING, grilleGraphiques, new Separator(),
+                new HBox(SPACING, lblSecours, btnForcerNettoyage));
         ongletGraphiquesContenu.setPadding(new Insets(TOP_RIGHT_BOTTOM_LEFT));
         final Tab tabGraphiques = new Tab("Graphiques", ongletGraphiquesContenu);
         tabGraphiques.setClosable(false);

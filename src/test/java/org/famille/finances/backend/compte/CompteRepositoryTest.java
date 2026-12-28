@@ -33,7 +33,8 @@ class CompteRepositoryTest {
         final Compte modifie = new Compte(cree.id(), "CompteModifie", new BigDecimal("300.00"),
                 cree.dateDebut(), cree.type(), new TreeMap<>());
         compteRepository.updateCompte(modifie);
-        assertThat(compteRepository.recupererCompte(cree.id()).get().nom()).isEqualTo("CompteModifie");
+        assertThat(compteRepository.recupererCompte(cree.id()).get().nom()).isEqualTo(
+                "CompteModifie");
 
         compteRepository.deleteCompte(modifie);
         assertThat(compteRepository.recupererCompte(cree.id())).isEmpty();

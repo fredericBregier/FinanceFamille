@@ -26,15 +26,9 @@ public class CalculDeltaAjustement {
     private final Map<Long, ResumeAnnuelCompte> resultatDeltaAnnuelMap = new ConcurrentHashMap<>();
     private final Map<Long, NavigableMap<YearMonth, EntreeCacheProjectionMois>>
             cacheProjectionParCompte = new ConcurrentHashMap<>();
-
-    public record EntreeCacheProjectionMois(
-            java.math.BigDecimal soldeDebutMois,
-            boolean passageNegatif
-    ) {}
     private final JfxMetierInterface jfxMetierInterface;
     private final Interet interet;
     private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
-
     public CalculDeltaAjustement(final Interet interet,
                                  final StatistiquesDepensesNatureService statistiquesDepensesNatureService,
                                  final JfxMetierInterface jfxMetierInterface) {
@@ -51,6 +45,25 @@ public class CalculDeltaAjustement {
         }
         statistiquesDepensesNatureService.invaliderCacheCompte(compteId);
         invaliderCacheProjectionCompte(compteId, dateDeModification);
+    }
+
+    public void invaliderCacheProjectionCompte(final long compteId,
+                                               final LocalDate dateDeModification) {
+        final var map = cacheProjectionParCompte.get(compteId);
+        if (map == null) {
+            return;
+        }
+        if (dateDeModification == null) {
+            cacheProjectionParCompte.remove(compteId);
+            return;
+        }
+        final YearMonth moisModif = YearMonth.from(dateDeModification);
+        synchronized (map) {
+            map.tailMap(moisModif, true).clear();
+            if (map.isEmpty()) {
+                cacheProjectionParCompte.remove(compteId);
+            }
+        }
     }
 
     public ResumeAnnuelCompte calculerResumeAnnuelCompte(final long compteId,
@@ -174,29 +187,8 @@ public class CalculDeltaAjustement {
         cacheProjectionParCompte.clear();
     }
 
-    public void invaliderCacheProjectionCompte(final long compteId,
-                                               final LocalDate dateDeModification) {
-        final var map = cacheProjectionParCompte.get(compteId);
-        if (map == null) {
-            return;
-        }
-        if (dateDeModification == null) {
-            cacheProjectionParCompte.remove(compteId);
-            return;
-        }
-        final YearMonth moisModif = YearMonth.from(dateDeModification);
-        synchronized (map) {
-            map.tailMap(moisModif, true).clear();
-            if (map.isEmpty()) {
-                cacheProjectionParCompte.remove(compteId);
-            }
-        }
-    }
-
-    public java.util.Optional<NavigableMap<YearMonth, EntreeCacheProjectionMois>>
-            recupererCacheProjectionPlage(final long compteId,
-                                          final YearMonth moisDebut,
-                                          final YearMonth moisFin) {
+    public java.util.Optional<NavigableMap<YearMonth, EntreeCacheProjectionMois>> recupererCacheProjectionPlage(
+            final long compteId, final YearMonth moisDebut, final YearMonth moisFin) {
         final var map = cacheProjectionParCompte.get(compteId);
         if (map == null) {
             return java.util.Optional.empty();
@@ -216,16 +208,19 @@ public class CalculDeltaAjustement {
         }
     }
 
-    public void mettreEnCacheProjectionCompte(
-            final long compteId,
-            final java.util.Map<YearMonth, EntreeCacheProjectionMois> entrees) {
+    public void mettreEnCacheProjectionCompte(final long compteId,
+                                              final java.util.Map<YearMonth,
+                                                      EntreeCacheProjectionMois> entrees) {
         if (entrees == null || entrees.isEmpty()) {
             return;
         }
-        final var map = cacheProjectionParCompte.computeIfAbsent(
-                compteId, k -> new TreeMap<>());
+        final var map = cacheProjectionParCompte.computeIfAbsent(compteId, k -> new TreeMap<>());
         synchronized (map) {
             map.putAll(entrees);
         }
+    }
+
+    public record EntreeCacheProjectionMois(java.math.BigDecimal soldeDebutMois,
+                                            boolean passageNegatif) {
     }
 }

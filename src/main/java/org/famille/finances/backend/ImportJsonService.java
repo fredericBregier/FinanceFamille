@@ -23,7 +23,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -48,18 +47,17 @@ public class ImportJsonService {
                 "perequationRepository ne doit pas être null");
     }
 
-    private static BigDecimal parseDecimal(final JsonNode node, final BigDecimal fallback) {
+    private static BigDecimal parseDecimal(final JsonNode node) {
         if (node == null || node.isNull()) {
-            return fallback;
+            return BigDecimal.ZERO;
         }
-        final String text = node.asText("").trim();
-        return text.isEmpty() ? fallback : new BigDecimal(text);
+        final String text = node.asString("").trim();
+        return text.isEmpty() ? BigDecimal.ZERO : new BigDecimal(text);
     }
 
     private static LocalDate parseDate(final JsonNode node) {
-        final String text = ImportJsonParserHelper.texteOptionnel(node, "");
-        return node == null || node.isNull() || node.asText("").isBlank()
-                ? null : LocalDate.parse(node.asText("").trim());
+        return node == null || node.isNull() || node.asString("").isBlank() ? null :
+                LocalDate.parse(node.asString("").trim());
     }
 
     private static <E extends Enum<E>> E parseEnum(final JsonNode node, final E[] values,
@@ -92,8 +90,8 @@ public class ImportJsonService {
     }
 
     private static UUID parseUuid(final JsonNode node) {
-        return node == null || node.isNull() || node.asText("").isBlank()
-                ? null : UUID.fromString(node.asText("").trim());
+        return node == null || node.isNull() || node.asString("").isBlank() ? null :
+                UUID.fromString(node.asString("").trim());
     }
 
     @ActivateRequestContext
@@ -178,21 +176,20 @@ public class ImportJsonService {
                 NatureEntity.class).getResultList()) {
             idToLibelle.put(existing.getId(), existing.getLibelle());
             if (existing.getLibelle() != null) {
-                libelleToId.putIfAbsent(
-                        existing.getLibelle().trim().toLowerCase(Locale.ROOT),
+                libelleToId.putIfAbsent(existing.getLibelle().trim().toLowerCase(Locale.ROOT),
                         existing.getId());
             }
         }
 
         // Garantit que les 4 natures de base (1..4) existent sans jamais les réinsérer
-        ensureBaseNature(ConfigurationFinancesService.ID_SOLDE_OPERATION,
-                "SOLDE DE DEBUT DE MOIS", natureIdMap, libelleToId, idToLibelle);
-        ensureBaseNature(ConfigurationFinancesService.ID_PEREQUATION_OPERATION,
-                "PEREQUATION", natureIdMap, libelleToId, idToLibelle);
-        ensureBaseNature(ConfigurationFinancesService.ID_INTERETS_OPERATION,
-                "INTERETS", natureIdMap, libelleToId, idToLibelle);
-        ensureBaseNature(ConfigurationFinancesService.ID_VIREMENT_OPERATION,
-                "VIREMENT", natureIdMap, libelleToId, idToLibelle);
+        ensureBaseNature(ConfigurationFinancesService.ID_SOLDE_OPERATION, "SOLDE DE DEBUT DE MOIS",
+                natureIdMap, libelleToId, idToLibelle);
+        ensureBaseNature(ConfigurationFinancesService.ID_PEREQUATION_OPERATION, "PEREQUATION",
+                natureIdMap, libelleToId, idToLibelle);
+        ensureBaseNature(ConfigurationFinancesService.ID_INTERETS_OPERATION, "INTERETS",
+                natureIdMap, libelleToId, idToLibelle);
+        ensureBaseNature(ConfigurationFinancesService.ID_VIREMENT_OPERATION, "VIREMENT",
+                natureIdMap, libelleToId, idToLibelle);
         em.flush();
 
         // Recale NATUREENTITY_SEQ au-delà des 4 natures de base (MAX(id) + 1)
@@ -241,13 +238,10 @@ public class ImportJsonService {
     }
 
     private boolean isBaseNatureLabel(final String lowerKey) {
-        return "solde de debut de mois".equals(lowerKey)
-                || "solde initial".equals(lowerKey)
-                || "perequation".equals(lowerKey)
-                || "péréquation".equals(lowerKey)
-                || "interets".equals(lowerKey)
-                || "intérêts".equals(lowerKey)
-                || "virement".equals(lowerKey);
+        return "solde de debut de mois".equals(lowerKey) || "solde initial".equals(lowerKey) ||
+                "perequation".equals(lowerKey) || "péréquation".equals(lowerKey) ||
+                "interets".equals(lowerKey) || "intérêts".equals(lowerKey) ||
+                "virement".equals(lowerKey);
     }
 
     private void ensureBaseNature(final long baseId, final String defaultLabel,
@@ -268,9 +262,7 @@ public class ImportJsonService {
             return;
         }
         em.createNativeQuery("MERGE INTO NatureEntity (id, libelle) KEY(id) VALUES (?1, ?2)")
-                .setParameter(1, baseId)
-                .setParameter(2, defaultLabel)
-                .asStatement().execute();
+                .setParameter(1, baseId).setParameter(2, defaultLabel).asStatement().execute();
         natureIdMap.put(baseId, baseId);
         libelleToId.putIfAbsent(defaultLabel.toLowerCase(Locale.ROOT), baseId);
         idToLibelle.put(baseId, defaultLabel);
@@ -284,7 +276,7 @@ public class ImportJsonService {
                 final long oldId = c.path("id").asLong();
                 final CompteEntity entity = new CompteEntity();
                 entity.setNom(c.path("nom").asString(""));
-                entity.setBalanceInitial(parseDecimal(c.get("balanceInitial"), BigDecimal.ZERO));
+                entity.setBalanceInitial(parseDecimal(c.get("balanceInitial")));
                 entity.setDateDebut(parseDate(c.get("dateDebut")));
                 entity.setType(parseEnum(c.get("type"), TypeCompte.values(), TypeCompte.COURANT));
                 em.persist(entity);
@@ -311,7 +303,7 @@ public class ImportJsonService {
                 final TauxEntity entity = new TauxEntity();
                 entity.setIdCompte(mappedCompteId);
                 entity.setDateTaux(parseDate(t.get("dateTaux")));
-                entity.setTaux(parseDecimal(t.get("taux"), BigDecimal.ZERO));
+                entity.setTaux(parseDecimal(t.get("taux")));
                 em.persist(entity);
                 tauxCount++;
             }
@@ -339,7 +331,7 @@ public class ImportJsonService {
                 entity.setIdCompte(mappedCompteId);
                 entity.setIdNature(mappedNatureId);
                 entity.setLabel(o.path("label").asString(""));
-                entity.setMontant(parseDecimal(o.get("montant"), BigDecimal.ZERO));
+                entity.setMontant(parseDecimal(o.get("montant")));
                 entity.setTypeTransaction(
                         parseEnum(o.get("typeTransaction"), TypeTransaction.values(),
                                 TypeTransaction.DEPENSE));
@@ -374,7 +366,7 @@ public class ImportJsonService {
                 final PerequationEntity entity = new PerequationEntity();
                 entity.setIdCompte(mappedCompteId);
                 entity.setDate(parseDate(p.get("date")));
-                entity.setMontantReel(parseDecimal(p.get("montantReel"), BigDecimal.ZERO));
+                entity.setMontantReel(parseDecimal(p.get("montantReel")));
                 entity.setLibelle(p.path("libelle").asString(""));
                 entity.setType(parseEnum(p.get("type"), TypeTransaction.values(),
                         TypeTransaction.PEREQUATION));

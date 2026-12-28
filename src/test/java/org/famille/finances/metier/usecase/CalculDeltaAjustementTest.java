@@ -39,13 +39,19 @@ class CalculDeltaAjustementTest {
     void cacheProjection_metEnCacheEtRecuperePlageComplete() {
         final YearMonth m1 = YearMonth.of(2025, 1);
         final YearMonth m2 = YearMonth.of(2025, 2);
-        final Map<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois> entries = new LinkedHashMap<>();
-        entries.put(m1, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("100.00"), false));
-        entries.put(m2, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("200.00"), true));
+        final Map<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois> entries =
+                new LinkedHashMap<>();
+        entries.put(m1,
+                new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("100.00"),
+                        false));
+        entries.put(m2,
+                new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("200.00"),
+                        true));
 
         cache.mettreEnCacheProjectionCompte(1L, entries);
 
-        final Optional<NavigableMap<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois>> res =
+        final Optional<NavigableMap<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois>>
+                res =
                 cache.recupererCacheProjectionPlage(1L, m1, m2);
         assertThat(res).isPresent();
         assertThat(res.get().get(m1).soldeDebutMois()).isEqualByComparingTo("100.00");
@@ -56,7 +62,8 @@ class CalculDeltaAjustementTest {
     void invaliderCacheProjectionCompte_invalideEtPropageAuxStats() {
         final YearMonth m1 = YearMonth.of(2025, 1);
         cache.mettreEnCacheProjectionCompte(1L, Map.of(
-                m1, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("50.00"), false)));
+                m1, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("50.00"),
+                        false)));
 
         cache.invaliderCacheProjectionCompte(1L, LocalDate.of(2025, 1, 1));
         assertThat(cache.recupererCacheProjectionPlage(1L, m1, m1)).isEmpty();
@@ -69,7 +76,8 @@ class CalculDeltaAjustementTest {
     void viderCache_effaceToutesLesEntrees() {
         final YearMonth m1 = YearMonth.of(2025, 1);
         cache.mettreEnCacheProjectionCompte(1L, Map.of(
-                m1, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("50.00"), false)));
+                m1, new CalculDeltaAjustement.EntreeCacheProjectionMois(new BigDecimal("50.00"),
+                        false)));
 
         cache.viderCache();
 

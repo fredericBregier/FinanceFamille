@@ -18,10 +18,8 @@ public final class MainAppExportSupport {
         return button;
     }
 
-    public static void afficherAlert(final Stage owner,
-                                     final Alert.AlertType type,
-                                     final String titre,
-                                     final String message) {
+    public static void afficherAlert(final Stage owner, final Alert.AlertType type,
+                                     final String titre, final String message) {
         final Alert alert = new Alert(type);
         if (owner != null) {
             alert.initOwner(owner);

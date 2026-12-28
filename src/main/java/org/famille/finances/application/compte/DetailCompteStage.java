@@ -4,11 +4,11 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
@@ -31,7 +31,6 @@ import org.famille.finances.metier.usecase.VirementService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.Month;
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
@@ -81,6 +80,7 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
 
         final Scene dialogScene = new Scene(root, WINDOWS_WIDTH, WINDOWS_HEIGHT);
         setScene(dialogScene);
+        activerPersistenceTaille("detail-compte-stage");
     }
 
     @Override
@@ -276,10 +276,8 @@ public class DetailCompteStage extends AbstractDetailOperationStage {
                 } else {
                     setText(OutilsJfx.decimalFormat().format(montant));
                     if (montant.compareTo(BigDecimal.ZERO) < 0) {
-                        setStyle(
-                            "-fx-alignment: CENTER-RIGHT; -fx-text-fill: #9b1c1c; " +
-                            "-fx-background-color: #fde8e8; -fx-font-weight: bold;"
-                        );
+                        setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #9b1c1c; " +
+                                "-fx-background-color: #fde8e8; -fx-font-weight: bold;");
                     } else {
                         setStyle(FX_ALIGNMENT_MONTANT);
                     }

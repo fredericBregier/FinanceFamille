@@ -40,7 +40,8 @@ class StatistiquesDepensesNatureServiceTest {
                 LocalDate.of(2025, 1, 1), TypeCompte.COURANT, new TreeMap<>());
         when(jfxMetierInterface.listerComptes()).thenReturn(List.of());
 
-        final Map<String, BigDecimal> res = service.calculerDepensesAnnuellesParNature(2025, compte, true);
+        final Map<String, BigDecimal> res =
+                service.calculerDepensesAnnuellesParNature(2025, compte, true);
 
         assertThat(res).isEmpty();
     }

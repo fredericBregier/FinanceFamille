@@ -24,7 +24,6 @@ import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -82,7 +81,8 @@ class CalculParMoisTest {
         final Compte livret = new Compte(2L, "Livret", new BigDecimal("1000.00"),
                 LocalDate.of(2025, 1, 1), TypeCompte.LIVRET,
                 new TreeMap<>(Map.of(LocalDate.of(2025, 1, 1),
-                        new TauxInteret(1L, 2L, LocalDate.of(2025, 1, 1), new BigDecimal("24.00")))));
+                        new TauxInteret(1L, 2L, LocalDate.of(2025, 1, 1),
+                                new BigDecimal("24.00")))));
         final LocalDate q1 = LocalDate.of(2025, 1, 1);
 
         when(jfxMetierInterface.interetADate(2L, q1)).thenReturn(Optional.empty());

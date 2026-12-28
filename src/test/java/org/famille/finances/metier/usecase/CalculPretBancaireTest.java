@@ -43,7 +43,8 @@ class CalculPretBancaireTest {
 
         assertThat(m.valide()).isTrue();
         assertThat(c.valide()).isTrue();
-        assertThat(c.capitalEmprunte()).isBetween(new BigDecimal("99000.00"), new BigDecimal("101000.00"));
+        assertThat(c.capitalEmprunte()).isBetween(new BigDecimal("99000.00"),
+                new BigDecimal("101000.00"));
         assertThat(m.dureeMois()).isEqualTo(120);
     }
 

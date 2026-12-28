@@ -35,18 +35,16 @@ public class CalculInteretsQuinzaine {
     public BigDecimal calculerMontantQuinzaine(final Compte compte,
                                                final BigDecimal balanceCourante,
                                                final LocalDate curseur) {
-        if (compte.type() == TypeCompte.EMPRUNT && balanceCourante != null
-                && balanceCourante.compareTo(BigDecimal.ZERO) >= 0) {
+        if (compte.type() == TypeCompte.EMPRUNT && balanceCourante != null &&
+                balanceCourante.compareTo(BigDecimal.ZERO) >= 0) {
             return BigDecimal.ZERO.setScale(GestionEuros.SCALE_EUROS, GestionEuros.ROUNDING);
         }
         return interet.calculInteretQuinzaine(compte, balanceCourante, curseur);
     }
 
-    public Perequation synchroniserInteret(final Compte compte,
-                                           final LocalDate curseur,
+    public Perequation synchroniserInteret(final Compte compte, final LocalDate curseur,
                                            final Perequation interetExistant,
-                                           final BigDecimal interets,
-                                           final boolean isValideInteret,
+                                           final BigDecimal interets, final boolean isValideInteret,
                                            final Map<LocalDate, Perequation> interetsCache,
                                            final Map<LocalDate, Perequation> perequationsCache) {
         if (interetExistant != null && interetExistant.montantReel().compareTo(interets) != 0) {
@@ -69,28 +67,6 @@ public class CalculInteretsQuinzaine {
         return interetExistant;
     }
 
-    private Perequation mettreAJourOuInserer(final Compte compte,
-                                             final LocalDate curseur,
-                                             final Perequation interetExistant,
-                                             final BigDecimal interets,
-                                             final Map<LocalDate, Perequation> interetsCache) {
-        Perequation interetNouveau = new Perequation(interetExistant.id(), interetExistant.idCompte(),
-                interetExistant.date(), interets, interetExistant.libelle(),
-                interetExistant.type(), interetExistant.isAutomatique());
-        try {
-            jfxMetierInterface.mettreAJourPerequationOuInteret(interetNouveau);
-        } catch (final NoSuchElementException ex) {
-            interetNouveau = jfxMetierInterface.creerPerequationOuInteret(
-                    new Perequation(ID_EMPTY, compte.id(), curseur, interets,
-                            interetExistant.libelle(), interetExistant.type(),
-                            interetExistant.isAutomatique()));
-        }
-        if (interetsCache != null) {
-            interetsCache.put(curseur, interetNouveau);
-        }
-        return interetNouveau;
-    }
-
     private void purgerCachesAPartirDe(final LocalDate dateMin,
                                        final Map<LocalDate, Perequation> interetsCache,
                                        final Map<LocalDate, Perequation> perequationsCache) {
@@ -100,5 +76,27 @@ public class CalculInteretsQuinzaine {
         if (perequationsCache != null) {
             perequationsCache.keySet().removeIf(d -> !d.isBefore(dateMin));
         }
+    }
+
+    private Perequation mettreAJourOuInserer(final Compte compte, final LocalDate curseur,
+                                             final Perequation interetExistant,
+                                             final BigDecimal interets,
+                                             final Map<LocalDate, Perequation> interetsCache) {
+        Perequation interetNouveau =
+                new Perequation(interetExistant.id(), interetExistant.idCompte(),
+                        interetExistant.date(), interets, interetExistant.libelle(),
+                        interetExistant.type(), interetExistant.isAutomatique());
+        try {
+            jfxMetierInterface.mettreAJourPerequationOuInteret(interetNouveau);
+        } catch (final NoSuchElementException _) {
+            interetNouveau = jfxMetierInterface.creerPerequationOuInteret(
+                    new Perequation(ID_EMPTY, compte.id(), curseur, interets,
+                            interetExistant.libelle(), interetExistant.type(),
+                            interetExistant.isAutomatique()));
+        }
+        if (interetsCache != null) {
+            interetsCache.put(curseur, interetNouveau);
+        }
+        return interetNouveau;
     }
 }

@@ -5,11 +5,8 @@ import io.quarkus.logging.Log;
 import io.quarkus.runtime.Quarkus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import javafx.application.Platform;
-import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
@@ -17,9 +14,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import javafx.stage.Window;
 import org.famille.finances.application.compte.CompteView;
 import org.famille.finances.application.compte.SimulateurPretStage;
 import org.famille.finances.application.configuration.DialogueConfiguration;
@@ -39,12 +34,6 @@ import org.famille.finances.configuration.RedemarrageApplicationService;
 import org.famille.finances.configuration.SauvegardeConfigurationService;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.GestionCache;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Clock;
 
 @ApplicationScoped
 public class MainApp {
@@ -141,11 +130,15 @@ public class MainApp {
 
         final Button btnNouveauCompte = MainAppExportSupport.createMenuButton("➕ Gérer Compte");
         final Button btnNouveauNature = MainAppExportSupport.createMenuButton("➕ Gérer Nature");
-        final Button btnSauvegardes = MainAppExportSupport.createMenuButton("💾 Sauvegarde & Échanges");
+        final Button btnSauvegardes =
+                MainAppExportSupport.createMenuButton("💾 Sauvegarde & Échanges");
         final Button btnQuitter = MainAppExportSupport.createMenuButton("Quitter");
-        final Button btnChangerConfiguration = MainAppExportSupport.createMenuButton("Changer Configuration");
-        final Button btnCalculatrice = MainAppExportSupport.createMenuButton("🧮 Calculatrice (+/-)");
-        final Button btnSimulateurPret = MainAppExportSupport.createMenuButton("🏦 Simulateur Prêt");
+        final Button btnChangerConfiguration =
+                MainAppExportSupport.createMenuButton("Changer Configuration");
+        final Button btnCalculatrice =
+                MainAppExportSupport.createMenuButton("🧮 Calculatrice (+/-)");
+        final Button btnSimulateurPret =
+                MainAppExportSupport.createMenuButton("🏦 Simulateur " + "Prêt");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -196,12 +189,21 @@ public class MainApp {
         // Le 3ème bouton ouvre une fenêtre modale (pop-up)
         btnNouveauCompte.setOnAction(e -> compteView.gererAjoutCompte(primaryStage));
         btnNouveauNature.setOnAction(e -> natureView.gererAjoutNature(primaryStage));
+        final MainAppExchangeController exchangeController =
+                new MainAppExchangeController(serviceSauvegardeH2, configurationFinancesService,
+                        exportJsonService, importJsonService, gestionCache, () -> {
+                    compteView.refresh();
+                    natureView.refresh();
+                    projectionsView.refresh();
+                    repartitionDepensesView.rafraichirGraphique();
+                });
         btnSauvegardes.setOnAction(e -> new SauvegardeDialogue(primaryStage,
-                () -> ouvrirPopupExportZip(btnSauvegardes),
-                () -> ouvrirPopupExportSql(btnSauvegardes),
-                () -> ouvrirPopupImportSql(btnSauvegardes),
-                () -> ouvrirPopupExportJson(primaryStage),
-                () -> ouvrirPopupImportJson(primaryStage, btnSauvegardes)).showAndWait());
+                () -> exchangeController.ouvrirPopupExportZip(btnSauvegardes),
+                () -> exchangeController.ouvrirPopupExportSql(btnSauvegardes),
+                () -> exchangeController.ouvrirPopupImportSql(btnSauvegardes),
+                () -> exchangeController.ouvrirPopupExportJson(primaryStage),
+                () -> exchangeController.ouvrirPopupImportJson(primaryStage,
+                        btnSauvegardes)).showAndWait());
         btnQuitter.setOnAction(e -> quitterApplication(primaryStage));
         btnChangerConfiguration.setOnAction(e -> changerConfiguration(primaryStage));
         btnCalculatrice.setOnAction(e -> ouvrirCalculatrice(primaryStage));
@@ -222,244 +224,6 @@ public class MainApp {
 
     // --- Méthode utilitaire pour styliser les boutons du menu ---
 
-    private void ouvrirPopupExportZip(final Button bouton) {
-        final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
-
-        final FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Exporter une sauvegarde ZIP H2");
-        fileChooser.setInitialFileName(ServiceSauvegardeH2.SAUVEGARDE_FINANCES_ZIP);
-        fileChooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.ARCHIVES_ZIP_ZIP,
-                        ServiceSauvegardeH2.EXTENSION_ZIP));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut.toFile().isDirectory()) {
-            fileChooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File fichierChoisi = fileChooser.showSaveDialog(fenetre);
-        if (fichierChoisi == null) {
-            return;
-        }
-
-        final Path cheminZip =
-                serviceSauvegardeH2.construireCheminZip(fichierChoisi, dossierDefaut);
-        bouton.setDisable(true);
-
-        final Task<Path> tache = new Task<>() {
-            @Override
-            protected Path call() throws Exception {
-                return serviceSauvegardeH2.exporterBackupZip(cheminZip);
-            }
-        };
-
-        tache.setOnSucceeded(e -> {
-            bouton.setDisable(false);
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
-                    "Archive créée :\n" + tache.getValue());
-        });
-
-        tache.setOnFailed(e -> {
-            bouton.setDisable(false);
-            final Throwable ex = tache.getException();
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
-                    ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP.");
-        });
-
-        Thread.ofVirtual().start(tache);
-    }
-
-    private void ouvrirPopupExportSql(final Button bouton) {
-        final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
-
-        final FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Exporter une sauvegarde SQL H2");
-        fileChooser.setInitialFileName(ServiceSauvegardeH2.FICHIER_SQL_DEFAUT);
-        fileChooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.MESSAGE_FICHIER_SQL,
-                        ServiceSauvegardeH2.EXTENSION_SQL));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut.toFile().isDirectory()) {
-            fileChooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File fichierChoisi = fileChooser.showSaveDialog(fenetre);
-        if (fichierChoisi == null) {
-            return;
-        }
-
-        final Path cheminFinal =
-                serviceSauvegardeH2.construireCheminSql(fichierChoisi, dossierDefaut);
-        bouton.setDisable(true);
-
-        final Task<Path> tache = new Task<>() {
-            @Override
-            protected Path call() throws Exception {
-                return serviceSauvegardeH2.exporterScriptSql(cheminFinal);
-            }
-        };
-
-        tache.setOnSucceeded(e -> {
-            bouton.setDisable(false);
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde SQL",
-                    "Export terminé :\n" + tache.getValue());
-        });
-
-        tache.setOnFailed(e -> {
-            bouton.setDisable(false);
-            final Throwable ex = tache.getException();
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur de sauvegarde",
-                    ex != null ? ex.getMessage() : "Erreur lors de l'export SQL.");
-        });
-
-        Thread.ofVirtual().start(tache);
-    }
-
-    private void ouvrirPopupImportSql(final Button bouton) {
-        final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
-
-        final FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Importer une sauvegarde SQL H2");
-        fileChooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter(ServiceSauvegardeH2.MESSAGE_FICHIER_SQL,
-                        ServiceSauvegardeH2.EXTENSION_SQL));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut.toFile().isDirectory()) {
-            fileChooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File fichierChoisi = fileChooser.showOpenDialog(fenetre);
-        if (fichierChoisi == null) {
-            return;
-        }
-
-        final Path cheminSql = fichierChoisi.toPath().toAbsolutePath().normalize();
-        bouton.setDisable(true);
-
-        final Task<Void> tache = new Task<>() {
-            @Override
-            protected Void call() throws Exception {
-                serviceSauvegardeH2.importerScriptSql(cheminSql);
-                return null;
-            }
-        };
-
-        tache.setOnSucceeded(e -> {
-            bouton.setDisable(false);
-            gestionCache.viderCache();
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Importation SQL",
-                    "Script rejoué avec succès :\n" + cheminSql);
-            compteView.refresh();
-        });
-
-        tache.setOnFailed(e -> {
-            bouton.setDisable(false);
-            final Throwable ex = tache.getException();
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur d'importation",
-                    ex != null ? ex.getMessage() : "Erreur lors de l'exécution du script SQL.");
-        });
-
-        Thread.ofVirtual().start(tache);
-    }
-
-    private void ouvrirPopupExportJson(final Stage owner) {
-        final FileChooser chooser = new FileChooser();
-        chooser.setTitle("Exporter le budget en JSON");
-        final String stamp = java.time.LocalDateTime.now(Clock.systemDefaultZone())
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-        chooser.setInitialFileName("budget-quarkus-" + stamp + JSON_EXTENSION);
-        chooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut != null && dossierDefaut.toFile().isDirectory()) {
-            chooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File choisi = chooser.showSaveDialog(owner);
-        if (choisi == null) {
-            return;
-        }
-
-        final Task<Path> tache = new Task<>() {
-            @Override
-            protected Path call() throws Exception {
-                final Path cible =
-                        choisi.toPath().toString().endsWith(JSON_EXTENSION) ? choisi.toPath() :
-                                Path.of(choisi.toPath() + JSON_EXTENSION);
-                return exportJsonService.exportToFile(cible);
-            }
-        };
-        tache.setOnSucceeded(ev -> {
-            final Path out = tache.getValue();
-            long taille = 0L;
-            try {
-                taille = Files.size(out);
-            } catch (final IOException _) {
-                // Ignore
-            }
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Export JSON",
-                    "Export terminé :\n" + out + "\nTaille : " + taille + " octets");
-        });
-        tache.setOnFailed(ev -> MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur export JSON",
-                tache.getException() != null ? tache.getException().getMessage() :
-                        "Erreur inconnue."));
-        new Thread(tache, "export-json-jfx").start();
-    }
-
-    private void ouvrirPopupImportJson(final Stage owner, final Button bouton) {
-        final FileChooser chooser = new FileChooser();
-        chooser.setTitle("Importer un budget JSON");
-        chooser.getExtensionFilters()
-                .add(new FileChooser.ExtensionFilter("Fichiers JSON (*.json)", "*.json"));
-
-        final Path dossierDefaut = configurationFinancesService.dossierSauvegardes();
-        if (dossierDefaut != null && dossierDefaut.toFile().isDirectory()) {
-            chooser.setInitialDirectory(dossierDefaut.toFile());
-        }
-
-        final File choisi = chooser.showOpenDialog(owner);
-        if (choisi == null) {
-            return;
-        }
-
-        bouton.setDisable(true);
-
-        final Task<ImportOutcome> tache = new Task<>() {
-            @Override
-            protected ImportOutcome call() throws Exception {
-                final Path backupZip = serviceSauvegardeH2.sauvegarderAutoZipAvecRotation();
-                final ImportJsonService.ImportReport report =
-                        importJsonService.importFromFile(choisi.toPath());
-                return new ImportOutcome(backupZip, report);
-            }
-        };
-        tache.setOnSucceeded(ev -> {
-            bouton.setDisable(false);
-            final ImportOutcome outcome = tache.getValue();
-            try {
-                gestionCache.viderCache();
-                compteView.refresh();
-                natureView.refresh();
-                projectionsView.refresh();
-                repartitionDepensesView.rafraichirGraphique();
-            } catch (final RuntimeException ex) {
-                Log.error("Rafraichissement UI apres import JSON en erreur", ex);
-            }
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Import JSON",
-                    "Sauvegarde auto :\n" + outcome.backupZip() + "\n\nImporté (" +
-                            choisi.getName() + ") :\n" + outcome.report().formatResume());
-        });
-        tache.setOnFailed(ev -> {
-            bouton.setDisable(false);
-            final Throwable ex = tache.getException();
-            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur import JSON",
-                    ex != null ? ex.getMessage() : "Erreur inconnue.");
-        });
-        new Thread(tache, "import-json-jfx").start();
-    }
 
     private synchronized void quitterApplication(final Stage primaryStage) {
         if (primaryStage != null) {
@@ -502,6 +266,4 @@ public class MainApp {
         });
     }
 
-    private record ImportOutcome(Path backupZip, ImportJsonService.ImportReport report) {
-    }
 }

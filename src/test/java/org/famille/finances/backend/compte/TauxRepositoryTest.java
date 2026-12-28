@@ -29,11 +29,14 @@ class TauxRepositoryTest {
                 LocalDate.of(2025, 1, 1), TypeCompte.LIVRET, new TreeMap<>()));
 
         final LocalDate d = LocalDate.of(2025, 1, 1);
-        final TauxInteret cree = tauxRepository.creerTauxInterets(compte.id(), d, new BigDecimal("3.00"));
+        final TauxInteret cree =
+                tauxRepository.creerTauxInterets(compte.id(), d, new BigDecimal("3.00"));
         assertThat(tauxRepository.tauxInterets(compte.id())).containsKey(d);
 
-        tauxRepository.updateTaux(new TauxInteret(cree.id(), compte.id(), d, new BigDecimal("2.50")));
-        assertThat(tauxRepository.tauxInterets(compte.id()).get(d).taux()).isEqualByComparingTo("2.50");
+        tauxRepository.updateTaux(
+                new TauxInteret(cree.id(), compte.id(), d, new BigDecimal("2.50")));
+        assertThat(tauxRepository.tauxInterets(compte.id()).get(d).taux()).isEqualByComparingTo(
+                "2.50");
 
         tauxRepository.deleteTauxInterets(compte.id());
         assertThat(tauxRepository.tauxInterets(compte.id())).isEmpty();

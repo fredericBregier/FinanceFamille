@@ -69,6 +69,7 @@ public class DetailNatureStage extends AbstractDetailOperationStage {
 
         final Scene dialogScene = new Scene(root, WINDOWS_WIDTH, WINDOWS_HEIGHT);
         setScene(dialogScene);
+        activerPersistenceTaille("detail-nature-stage");
     }
 
     @Override

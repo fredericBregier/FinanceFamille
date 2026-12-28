@@ -120,9 +120,8 @@ public class OperationDialog extends Dialog<OperationAffichage> {
             montantField.setText(String.valueOf(operationToEdit.montant()));
             typeComboBox.setValue(operationToEdit.typeTransaction());
             frequenceComboBox.setValue(operationToEdit.typeFrequence());
-            frequenceCountSpinner.getValueFactory().setValue(
-                    Math.max(1, operationToEdit.frequence())
-            );
+            frequenceCountSpinner.getValueFactory()
+                    .setValue(Math.max(1, operationToEdit.frequence()));
             natureComboBox.setValue(
                     natures.stream().filter(o -> o.id() == operationToEdit.idNature()).findFirst()
                             .orElse(natures.getFirst()));

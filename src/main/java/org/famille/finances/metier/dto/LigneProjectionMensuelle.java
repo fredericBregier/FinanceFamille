@@ -7,13 +7,9 @@ import java.time.YearMonth;
 import java.util.Map;
 import java.util.Set;
 
-public record LigneProjectionMensuelle(
-        YearMonth mois,
-        Map<Long, BigDecimal> soldesParCompte,
-        BigDecimal soldeGlobal,
-        Set<Long> comptesPassageNegatif,
-        boolean globalPassageNegatif
-) {
+public record LigneProjectionMensuelle(YearMonth mois, Map<Long, BigDecimal> soldesParCompte,
+                                       BigDecimal soldeGlobal, Set<Long> comptesPassageNegatif,
+                                       boolean globalPassageNegatif) {
     public LigneProjectionMensuelle(final YearMonth mois,
                                     final Map<Long, BigDecimal> soldesParCompte,
                                     final BigDecimal soldeGlobal) {

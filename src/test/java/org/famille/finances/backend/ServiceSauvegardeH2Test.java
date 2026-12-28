@@ -20,8 +20,10 @@ class ServiceSauvegardeH2Test {
 
     @Test
     void construireChemins_ajoutentExtensionAttendue() {
-        final Path sql = serviceSauvegardeH2.construireCheminSql(tempDir.resolve("backup").toFile(), tempDir);
-        final Path zip = serviceSauvegardeH2.construireCheminZip(tempDir.resolve("backup").toFile(), tempDir);
+        final Path sql = serviceSauvegardeH2.construireCheminSql(tempDir.resolve("backup").toFile(),
+                tempDir);
+        final Path zip = serviceSauvegardeH2.construireCheminZip(tempDir.resolve("backup").toFile(),
+                tempDir);
 
         assertThat(sql.getFileName().toString()).endsWith(".sql");
         assertThat(zip.getFileName().toString()).endsWith(".zip");

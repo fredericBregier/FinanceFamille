@@ -31,9 +31,8 @@ public class PieDepensesTask extends Task<Map<String, BigDecimal>> {
         if (isCancelled()) {
             return Map.of();
         }
-        final ManagedContext requestContext = Arc.container() != null
-                ? Arc.container().requestContext()
-                : null;
+        final ManagedContext requestContext =
+                Arc.container() != null ? Arc.container().requestContext() : null;
         final boolean activated = requestContext != null && !requestContext.isActive();
         if (activated) {
             requestContext.activate();

@@ -51,8 +51,7 @@ public class NatureView {
     public NatureView(final JfxMetierInterface jfxMetierInterface,
                       final CalculParMois calculParMois,
                       final CalculDeltaAjustement calculDeltaAjustement,
-                      final VirementService virementService,
-                      final GestionCache gestionCache) {
+                      final VirementService virementService, final GestionCache gestionCache) {
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;

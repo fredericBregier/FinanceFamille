@@ -51,7 +51,8 @@ class VirementServiceTest {
 
         assertThat(cree).isNotNull();
         assertThat(cree.virement()).isEqualTo(virementId);
-        verify(jfxMetierInterface, org.mockito.Mockito.times(2)).creerOperation(any(Operation.class));
+        verify(jfxMetierInterface, org.mockito.Mockito.times(2)).creerOperation(
+                any(Operation.class));
     }
 
     @Test

@@ -29,9 +29,11 @@ public class PrechargePlageService {
                                                             final LocalDate dateDebut,
                                                             final LocalDate dateFinInclusive) {
         final List<Operation> operationsPlage =
-                jfxMetierInterface.recupererOperationsPlage(compte.id(), dateDebut, dateFinInclusive);
+                jfxMetierInterface.recupererOperationsPlage(compte.id(), dateDebut,
+                        dateFinInclusive);
         final List<Perequation> perequationsPlage =
-                jfxMetierInterface.listerPerequationsPlage(compte.id(), dateDebut, dateFinInclusive);
+                jfxMetierInterface.listerPerequationsPlage(compte.id(), dateDebut,
+                        dateFinInclusive);
 
         final Map<LocalDate, Perequation> perequationsParDate = new HashMap<>();
         for (final Perequation p : perequationsPlage) {
@@ -41,7 +43,8 @@ public class PrechargePlageService {
         final Map<LocalDate, Perequation> interetsParDate = new HashMap<>();
         if (!compte.tauxInterets().isEmpty()) {
             final List<Perequation> interetsPlage =
-                    jfxMetierInterface.listerInteretsPlage(compte.id(), dateDebut, dateFinInclusive);
+                    jfxMetierInterface.listerInteretsPlage(compte.id(), dateDebut,
+                            dateFinInclusive);
             for (final Perequation interetRow : interetsPlage) {
                 interetsParDate.put(interetRow.date(), interetRow);
             }
@@ -59,7 +62,7 @@ public class PrechargePlageService {
             }
         }
 
-        return new CalculParMois.DonneesPlagePrechargees(
-                compte, perequationsParDate, interetsParDate, opsUniquesParDate, opsRecurrentes);
+        return new CalculParMois.DonneesPlagePrechargees(compte, perequationsParDate,
+                interetsParDate, opsUniquesParDate, opsRecurrentes);
     }
 }

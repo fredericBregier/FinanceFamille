@@ -140,10 +140,8 @@ public class CompteView {
         colAmount.setCellValueFactory(data -> {
             BigDecimal solde = BigDecimal.ZERO;
             try {
-                solde = calculParMois.dernierPerequation(
-                        LocalDate.now(Clock.systemDefaultZone()),
-                        data.getValue().id()
-                ).montantReel();
+                solde = calculParMois.dernierPerequation(LocalDate.now(Clock.systemDefaultZone()),
+                        data.getValue().id()).montantReel();
             } catch (final RuntimeException ex) {
                 Log.warnf(ex, "Impossible de calculer le solde pour le compte %d",
                         data.getValue().id());
@@ -189,15 +187,15 @@ public class CompteView {
 
     private TableColumn<Compte, BigDecimal> createColRecettesAnnee(final int annee) {
         final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
-        return createColonneMontant("Recettes " + annee + " (€)", compte ->
-                calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
+        return createColonneMontant("Recettes " + annee + " (€)",
+                compte -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
                         .recettes());
     }
 
     private TableColumn<Compte, BigDecimal> createColDepensesAnnee(final int annee) {
         final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
-        return createColonneMontant("Dépenses " + annee + " (€)", compte ->
-                calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
+        return createColonneMontant("Dépenses " + annee + " (€)",
+                compte -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
                         .depenses());
     }
 
@@ -260,9 +258,8 @@ public class CompteView {
         natureObservables.setAll(jfxMetierInterface.listerNatures());
     }
 
-    private TableColumn<Compte, BigDecimal> createColonneMontant(
-            final String titre,
-            final java.util.function.Function<Compte, BigDecimal> extracteur) {
+    private TableColumn<Compte, BigDecimal> createColonneMontant(final String titre,
+                                                                 final java.util.function.Function<Compte, BigDecimal> extracteur) {
         final TableColumn<Compte, BigDecimal> colonne = new TableColumn<>(titre);
         colonne.setCellValueFactory(
                 data -> new ReadOnlyObjectWrapper<>(extracteur.apply(data.getValue())));

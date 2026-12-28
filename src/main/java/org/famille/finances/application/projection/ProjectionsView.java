@@ -2,6 +2,7 @@ package org.famille.finances.application.projection;
 
 import io.quarkus.virtual.threads.VirtualThreads;
 import jakarta.enterprise.context.ApplicationScoped;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -11,14 +12,11 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.SnapshotParameters;
 import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
-import javafx.animation.PauseTransition;
 import javafx.scene.control.Alert;
-import javafx.util.Duration;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -31,14 +29,13 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.configuration.ConfigurationFinancesService;
@@ -49,10 +46,6 @@ import org.famille.finances.metier.dto.TypeCompte;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.ServiceProjection;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Clock;
@@ -77,6 +70,8 @@ public class ProjectionsView {
     public static final double PAS_GRADUATION = 50.0;
     public static final String BACKGROUND_COLOR = "-fx-background-color: ";
     public static final String BACKGROUND_INSETS = ", white; -fx-background-insets: 0, 2;";
+    public static final String FX_BACKGROUND_COLOR_TRANSPARENT =
+            "-fx-background-color: transparent; -fx-padding: 0;";
     private final ServiceProjection serviceProjection;
     private final JfxMetierInterface jfxMetierInterface;
     private final ExecutorService vThreads;
@@ -121,23 +116,6 @@ public class ProjectionsView {
         spinnerAnnee = new Spinner<>(configurationFinancesService.getMinAnneeProjection(),
                 configurationFinancesService.getMaxAnneeProjection(),
                 LocalDate.now(clock).getYear() + 1);
-    }
-
-    private static File dossierExportParDefaut() {
-        final String home = System.getProperty("user.home");
-        if (home == null || home.isBlank()) {
-            return null;
-        }
-        final File homeDir = new File(home);
-        final List<String> candidats =
-                List.of("Pictures", "Images", "Downloads", "Téléchargements");
-        for (final String nom : candidats) {
-            final File dir = new File(homeDir, nom);
-            if (dir.isDirectory() && dir.canWrite()) {
-                return dir;
-            }
-        }
-        return homeDir.isDirectory() ? homeDir : null;
     }
 
     public VBox creerProjectionsView() {
@@ -249,8 +227,7 @@ public class ProjectionsView {
         ligneActions.setAlignment(Pos.CENTER_LEFT);
         ligneActions.getChildren()
                 .addAll(new Label("Pas :"), btnGranulariteMensuel, btnGranulariteAnnuel,
-                        new Label("Affichage :"), btnModeTableau, btnModeGraphe,
-                        btnExportPng);
+                        new Label("Affichage :"), btnModeTableau, btnModeGraphe, btnExportPng);
 
         final VBox barre = new VBox(OutilsJfx.SPACING);
         barre.getChildren().addAll(lignePeriode, ligneActions);
@@ -316,9 +293,9 @@ public class ProjectionsView {
             final String couleurHex = PaletteCompte.couleurHexPourCompte(compte.id());
             couleurParNomCompte.putIfAbsent(compte.nom(), couleurHex);
             final CheckBox cb = new CheckBox(compte.nom());
-            final boolean selectionParDefaut = anciensCoches.isEmpty()
-                    ? compte.type() != TypeCompte.EMPRUNT
-                    : anciensCoches.contains(compte.id());
+            final boolean selectionParDefaut =
+                    anciensCoches.isEmpty() ? compte.type() != TypeCompte.EMPRUNT :
+                            anciensCoches.contains(compte.id());
             cb.setSelected(selectionParDefaut);
             cb.selectedProperty().addListener((obs, oldVal, newVal) -> planifierCalculProjection());
             casesComptes.put(compte.id(), cb);
@@ -408,10 +385,9 @@ public class ProjectionsView {
         final YearMonth moisDebut = bornes[0];
         final YearMonth moisFin = bornes[1];
 
-        final record ResultatProjection(
-                List<PointProjectionMensuel> points,
-                Map<YearMonth, Set<Long>> passagesNegatifs
-        ) {}
+        record ResultatProjection(List<PointProjectionMensuel> points,
+                                        Map<YearMonth, Set<Long>> passagesNegatifs) {
+        }
 
         final Task<ResultatProjection> task = new Task<>() {
             @Override
@@ -419,8 +395,8 @@ public class ProjectionsView {
                 final List<PointProjectionMensuel> pts =
                         serviceProjection.projeterSoldesDebutMois(comptesIds, moisDebut, moisFin);
                 final Map<YearMonth, Set<Long>> passages =
-                        serviceProjection.detecterPassagesNegatifsMensuels(
-                                comptesIds, moisDebut, moisFin);
+                        serviceProjection.detecterPassagesNegatifsMensuels(comptesIds, moisDebut,
+                                moisFin);
                 return new ResultatProjection(pts, passages);
             }
         };
@@ -434,11 +410,11 @@ public class ProjectionsView {
                     annuel ? agregerPointsAnnuels(pointsBruts) : pointsBruts;
             lignesProjection.setAll(points);
             reconstruireColonnesTable(comptesOrdonnes, annuel);
-            final List<LigneProjectionMensuelle> lignesCroisees = annuel
-                    ? serviceProjection.construireLignesCroiseesAnnuelles(
-                            points, comptesIdsOrdonnes, res.passagesNegatifs())
-                    : serviceProjection.construireLignesCroisees(
-                            points, comptesIdsOrdonnes, res.passagesNegatifs());
+            final List<LigneProjectionMensuelle> lignesCroisees = annuel ?
+                    serviceProjection.construireLignesCroiseesAnnuelles(points, comptesIdsOrdonnes,
+                            res.passagesNegatifs()) :
+                    serviceProjection.construireLignesCroisees(points, comptesIdsOrdonnes,
+                            res.passagesNegatifs());
             lignesTable.setAll(lignesCroisees);
             mettreAJourGraphe(points, annuel);
         });
@@ -459,7 +435,8 @@ public class ProjectionsView {
         mettreAJourGraphe(points, btnGranulariteAnnuel.isSelected());
     }
 
-    private void mettreAJourGraphe(final List<PointProjectionMensuel> points, final boolean annuel) {
+    private void mettreAJourGraphe(final List<PointProjectionMensuel> points,
+                                   final boolean annuel) {
         compteMisEnAvantId = null;
         lineChart.getData().clear();
         axeMois.getCategories().clear();
@@ -473,9 +450,8 @@ public class ProjectionsView {
 
         final Map<Long, XYChart.Series<String, Number>> seriesParCompte = new LinkedHashMap<>();
         for (final PointProjectionMensuel pt : points) {
-            final String libelleMois = annuel
-                    ? String.valueOf(pt.mois().getYear())
-                    : pt.mois().format(FORMAT_MOIS_ANNEE);
+            final String libelleMois = annuel ? String.valueOf(pt.mois().getYear()) :
+                    pt.mois().format(FORMAT_MOIS_ANNEE);
             final XYChart.Series<String, Number> serie =
                     seriesParCompte.computeIfAbsent(pt.compteId(), id -> {
                         final XYChart.Series<String, Number> s = new XYChart.Series<>();
@@ -515,58 +491,23 @@ public class ProjectionsView {
                 }
                 for (final XYChart.Data<String, Number> d : serie.getData()) {
                     if (d.getNode() != null) {
-                        d.getNode().setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                        d.getNode().setStyle(FX_BACKGROUND_COLOR_TRANSPARENT);
                         d.getNode().setVisible(false);
                     }
                     d.nodeProperty().addListener((obs, oldN, newN) -> {
                         if (newN != null) {
-                            newN.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                            newN.setStyle(FX_BACKGROUND_COLOR_TRANSPARENT);
                             newN.setVisible(false);
                         }
                     });
                 }
             });
-            // Les symboles des points sont déjà masqués via d.getNode() ;
-            // ne pas masquer .chart-line-symbol globalement car la légende utilise aussi cette classe.
             synchroniserLegende(seriesParCompte, couleurParNomCompte);
         });
     }
 
     private void ajusterEchelleSolde(final List<PointProjectionMensuel> points) {
-        BigDecimal minVal = points.getFirst().soldeDebutMois();
-        BigDecimal maxVal = points.getFirst().soldeDebutMois();
-        for (final PointProjectionMensuel pt : points) {
-            final BigDecimal val = pt.soldeDebutMois();
-            if (minVal == null || val.compareTo(minVal) < 0) {
-                minVal = val;
-            }
-            if (maxVal == null || val.compareTo(maxVal) > 0) {
-                maxVal = val;
-            }
-        }
-
-        final double minDouble = minVal.doubleValue();
-        final double maxDouble = maxVal.doubleValue();
-        final double amplitude = Math.max(maxDouble - minDouble, 100.0);
-        final double marge = amplitude * 0.10;
-
-        final double borneMin = Math.floor((minDouble - marge) / 100.0) * 100.0;
-        final double borneMax = Math.ceil((maxDouble + marge) / 100.0) * 100.0;
-
-        axeSolde.setForceZeroInRange(false);
-        axeSolde.setAutoRanging(false);
-        axeSolde.setLowerBound(borneMin);
-        axeSolde.setUpperBound(borneMax);
-        axeSolde.setTickUnit(calculerPasGraduation(borneMax - borneMin));
-    }
-
-    private double calculerPasGraduation(final double etendue) {
-        final double pasBrut = etendue / 8.0;
-        if (pasBrut <= PAS_GRADUATION) {
-            return PAS_GRADUATION;
-        }
-        final double ordre = Math.pow(10.0, Math.floor(Math.log10(pasBrut)));
-        return Math.ceil(pasBrut / ordre) * ordre;
+        ProjectionChartHelper.ajusterEchelleSolde(axeSolde, points);
     }
 
     private void synchroniserLegende(
@@ -624,7 +565,7 @@ public class ProjectionsView {
 
         for (final XYChart.Data<String, Number> point : serie.getData()) {
             if (point.getNode() != null) {
-                point.getNode().setStyle("-fx-background-color: transparent; -fx-padding: 0;");
+                point.getNode().setStyle(FX_BACKGROUND_COLOR_TRANSPARENT);
                 point.getNode().setVisible(false);
             }
         }
@@ -651,12 +592,8 @@ public class ProjectionsView {
         }
         final List<PointProjectionMensuel> agrege = new ArrayList<>(dernierParCompteEtAnnee.size());
         for (final PointProjectionMensuel pt : dernierParCompteEtAnnee.values()) {
-            agrege.add(new PointProjectionMensuel(
-                    pt.compteId(),
-                    pt.nomCompte(),
-                    YearMonth.of(pt.mois().getYear(), Month.DECEMBER),
-                    pt.soldeDebutMois()
-            ));
+            agrege.add(new PointProjectionMensuel(pt.compteId(), pt.nomCompte(),
+                    YearMonth.of(pt.mois().getYear(), Month.DECEMBER), pt.soldeDebutMois()));
         }
         return serviceProjection.trierPoints(agrege);
     }
@@ -666,7 +603,7 @@ public class ProjectionsView {
     }
 
     private void reconstruireColonnesTable(final List<CompteColonne> comptesSelectionnes,
-                                             final boolean annuel) {
+                                           final boolean annuel) {
         tableView.getColumns().clear();
         final List<TableColumn<LigneProjectionMensuelle, ?>> colonnes = new ArrayList<>();
 
@@ -674,8 +611,8 @@ public class ProjectionsView {
         final TableColumn<LigneProjectionMensuelle, String> colDate = new TableColumn<>("Date");
         colDate.setPrefWidth(PREF_WIDTH_COL_SMALL);
         colDate.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
-                annuel ? String.valueOf(cell.getValue().mois().getYear())
-                       : cell.getValue().mois().format(FORMAT_MOIS_ANNEE)));
+                annuel ? String.valueOf(cell.getValue().mois().getYear()) :
+                        cell.getValue().mois().format(FORMAT_MOIS_ANNEE)));
         colonnes.add(colDate);
 
         // 2. Une colonne par compte sélectionné (avec couleur PaletteCompte)
@@ -687,7 +624,8 @@ public class ProjectionsView {
             colCompte.setPrefWidth(PREF_WIDTH_COL);
             colCompte.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(
                     cell.getValue().soldePourCompte(compte.id())));
-            colCompte.setCellFactory(col -> creerCelluleMontant(couleurHex, false, compte.id(), false));
+            colCompte.setCellFactory(
+                    col -> creerCelluleMontant(couleurHex, false, compte.id(), false));
             colonnes.add(colCompte);
         }
 
@@ -705,7 +643,8 @@ public class ProjectionsView {
     }
 
     private TableCell<LigneProjectionMensuelle, BigDecimal> creerCelluleMontant(
-            final String couleurHex, final boolean gras, final Long compteId, final boolean global) {
+            final String couleurHex, final boolean gras, final Long compteId,
+            final boolean global) {
         return new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
@@ -717,12 +656,13 @@ public class ProjectionsView {
                 }
                 setText(OutilsJfx.decimalFormat().format(montant));
                 setAlignment(Pos.CENTER_RIGHT);
-                final LigneProjectionMensuelle ligne = getTableRow() != null ? getTableRow().getItem() : null;
-                final boolean passageNegatif = ligne != null && (
-                        global ? ligne.globalPassageNegatif() : ligne.aPassageNegatif(compteId)
-                );
+                final LigneProjectionMensuelle ligne =
+                        getTableRow() != null ? getTableRow().getItem() : null;
+                final boolean passageNegatif = ligne != null &&
+                        (global ? ligne.globalPassageNegatif() : ligne.aPassageNegatif(compteId));
                 if (montant.compareTo(BigDecimal.ZERO) < 0) {
-                    setStyle("-fx-text-fill: #9b1c1c; -fx-background-color: #fde8e8; -fx-font-weight: bold;");
+                    setStyle("-fx-text-fill: #9b1c1c; -fx-background-color: #fde8e8; " +
+                            "-fx-font-weight: bold;");
                 } else if (passageNegatif) {
                     setStyle("-fx-text-fill: #92400e; -fx-background-color: #fef3c7; " +
                             "-fx-font-weight: bold; -fx-font-style: italic;");
@@ -735,8 +675,8 @@ public class ProjectionsView {
     }
 
     private void exporterGraphePng() {
-        final Window owner = btnExportPng.getScene() != null
-                ? btnExportPng.getScene().getWindow() : null;
+        final Window owner =
+                btnExportPng.getScene() != null ? btnExportPng.getScene().getWindow() : null;
         ProjectionExportHelper.exporterGraphiquePng(lineChart, owner, "projections");
     }
 }

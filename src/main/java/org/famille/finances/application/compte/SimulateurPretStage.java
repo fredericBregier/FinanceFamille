@@ -87,13 +87,12 @@ public class SimulateurPretStage extends Stage {
             } else {
                 resultatLabel.setText(
                         "Capital emprunté : " + GestionEuros.formaterEuros(res.capitalEmprunte()) +
-                                "\n" + "Différé : " +
-                                res.decalageMois() + " mois (intérêts différé : " +
+                                "\n" + "Différé : " + res.decalageMois() +
+                                " mois (intérêts différé : " +
                                 GestionEuros.formaterEuros(res.interetsDiffere()) + ")\n" +
                                 "Mensualité estimée : " +
                                 GestionEuros.formaterEuros(res.mensualite()) + "\n" + "Durée : " +
-                                res.dureeMois() +
-                                " mois\n" + "Intérêts cumulés (hors assur.) : " +
+                                res.dureeMois() + " mois\n" + "Intérêts cumulés (hors assur.) : " +
                                 GestionEuros.formaterEuros(res.totalInterets()) + "\n" +
                                 "Total remboursé : " +
                                 GestionEuros.formaterEuros(res.totalRembourse()) + "\n" +

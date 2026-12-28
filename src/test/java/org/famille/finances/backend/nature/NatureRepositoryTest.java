@@ -17,13 +17,16 @@ class NatureRepositoryTest {
     void crudNature_creeMetAJourEtSupprime() {
         final Nature cree = natureRepository.creerNature("NatureTestCrud");
         assertThat(cree.id()).isPositive();
-        assertThat(natureRepository.listAllNatures()).extracting(Nature::libelle).contains("NatureTestCrud");
+        assertThat(natureRepository.listAllNatures()).extracting(Nature::libelle)
+                .contains("NatureTestCrud");
 
         final Nature modifie = new Nature(cree.id(), "NatureModifiee");
         natureRepository.updateNature(modifie);
-        assertThat(natureRepository.listAllNatures()).extracting(Nature::libelle).contains("NatureModifiee");
+        assertThat(natureRepository.listAllNatures()).extracting(Nature::libelle)
+                .contains("NatureModifiee");
 
         natureRepository.deleteNature(modifie);
-        assertThat(natureRepository.listAllNatures()).extracting(Nature::id).doesNotContain(cree.id());
+        assertThat(natureRepository.listAllNatures()).extracting(Nature::id)
+                .doesNotContain(cree.id());
     }
 }

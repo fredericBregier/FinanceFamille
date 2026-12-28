@@ -156,10 +156,9 @@ public class RepartitionDepensesView extends BorderPane {
     private void resynchroniserComptesSiNecessaire() {
         final List<Compte> comptesActuels = jfxMetierInterface.listerComptes();
         final List<Long> idsActuels = comptesActuels.stream().map(Compte::id).toList();
-        final List<Long> idsCombo = comboCompte.getItems().stream()
-                .filter(java.util.Objects::nonNull)
-                .map(Compte::id)
-                .toList();
+        final List<Long> idsCombo =
+                comboCompte.getItems().stream().filter(java.util.Objects::nonNull).map(Compte::id)
+                        .toList();
         if (idsActuels.equals(idsCombo)) {
             return;
         }
@@ -171,21 +170,18 @@ public class RepartitionDepensesView extends BorderPane {
             options.addAll(comptesActuels);
             comboCompte.setItems(options);
             if (selectionPrecedente != null) {
-                final Compte retrouvee = comptesActuels.stream()
-                        .filter(c -> c.id() == selectionPrecedente.id())
-                        .findFirst()
-                        .orElse(COMPTE_TOUS);
+                final Compte retrouvee =
+                        comptesActuels.stream().filter(c -> c.id() == selectionPrecedente.id())
+                                .findFirst().orElse(COMPTE_TOUS);
                 comboCompte.setValue(retrouvee);
             } else {
                 comboCompte.setValue(COMPTE_TOUS);
             }
             final int anneeActuelle = LocalDate.now(Clock.systemDefaultZone()).getYear();
             final int anneeFin = anneeActuelle + configurationFinancesService.getAnneesFutures();
-            final int anneeDebut = comptesActuels.stream()
-                    .map(Compte::dateDebut)
-                    .map(LocalDate::getYear)
-                    .min(Comparator.naturalOrder())
-                    .orElse(anneeActuelle);
+            final int anneeDebut =
+                    comptesActuels.stream().map(Compte::dateDebut).map(LocalDate::getYear)
+                            .min(Comparator.naturalOrder()).orElse(anneeActuelle);
             final List<Integer> annees =
                     IntStream.rangeClosed(anneeDebut, anneeFin).boxed().toList();
             final Integer anneeSelectionnee = comboAnnee.getValue();
@@ -439,9 +435,8 @@ public class RepartitionDepensesView extends BorderPane {
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter la répartition en PNG");
-        chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png")
-        );
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png"));
         final File dossierInitial = dossierExportParDefaut();
         if (dossierInitial != null) {
             chooser.setInitialDirectory(dossierInitial);
@@ -452,9 +447,8 @@ public class RepartitionDepensesView extends BorderPane {
         if (fichier == null) {
             return;
         }
-        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png")
-                ? fichier
-                : new File(fichier.getParentFile(), fichier.getName() + ".png");
+        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png") ? fichier :
+                new File(fichier.getParentFile(), fichier.getName() + ".png");
         try {
             final WritableImage snapshot = cible.snapshot(new SnapshotParameters(), null);
             final int w = (int) Math.max(1, snapshot.getWidth());

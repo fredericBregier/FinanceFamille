@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
@@ -28,23 +29,19 @@ import static org.famille.finances.application.transverse.OutilsJfx.ID_EMPTY;
 @ApplicationScoped
 public class CalculParMois {
     public static final int PEREQUATION_SOLDE_AVANT_DATE = -10;
-    private static final Comparator<Operation> COMPARATOR_OPERATIONS_JOUR =
-            Comparator.comparing(Operation::typeTransaction).thenComparing(Operation::id);
     public static final String AUTOMATIQUE = "automatique";
     public static final String SOLDE_DE_DEBUT_DE_MOIS = "Solde de début de mois";
     public static final String PEREQUATION_FICTIF = "Péréquation fictive";
     public static final String INTERETS = "Intérêts de la quinzaine";
+    private static final Comparator<Operation> COMPARATOR_OPERATIONS_JOUR =
+            Comparator.comparing(Operation::typeTransaction).thenComparing(Operation::id);
     private static final Logger LOG = Logger.getLogger(CalculParMois.class);
     private final Interet interet;
     private final JfxMetierInterface jfxMetierInterface;
-    private final CalculInteretsQuinzaine calculInteretsQuinzaine;
-    private final PrechargePlageService prechargePlageService;
 
     public CalculParMois(final Interet interet, final JfxMetierInterface jfxMetierInterface) {
         this.interet = interet;
         this.jfxMetierInterface = jfxMetierInterface;
-        this.calculInteretsQuinzaine = new CalculInteretsQuinzaine(interet, jfxMetierInterface);
-        this.prechargePlageService = new PrechargePlageService(jfxMetierInterface);
     }
 
     public Perequation dernierPerequation(final LocalDate dateLimite, final long idCompte) {
@@ -257,7 +254,7 @@ public class CalculParMois {
                         interetExistant.type(), interetExistant.isAutomatique());
                 try {
                     jfxMetierInterface.mettreAJourPerequationOuInteret(interetNouveau);
-                } catch (final java.util.NoSuchElementException ex) {
+                } catch (final NoSuchElementException _) {
                     interetNouveau = jfxMetierInterface.creerPerequationOuInteret(
                             new Perequation(ID_EMPTY, compte.id(), curseur, interets,
                                     interetExistant.libelle(), interetExistant.type(),
@@ -335,23 +332,15 @@ public class CalculParMois {
                 .map(op -> op.transforme(LocalDate.now(Clock.systemDefaultZone()))).toList();
     }
 
-
-    public record DonneesPlagePrechargees(
-            Compte compte,
-            Map<LocalDate, Perequation> perequationsParDate,
-            Map<LocalDate, Perequation> interetsParDate,
-            Map<LocalDate, List<Operation>> opsUniquesParDate,
-            List<Operation> opsRecurrentes
-    ) {}
-
-    public DonneesPlagePrechargees prechargerPlage(final long idCompte,
-                                                   final LocalDate dateDebut,
+    public DonneesPlagePrechargees prechargerPlage(final long idCompte, final LocalDate dateDebut,
                                                    final LocalDate dateFinInclusive) {
         final Compte compte = getCompte(idCompte);
         final List<Operation> operationsPlage =
-                jfxMetierInterface.recupererOperationsPlage(compte.id(), dateDebut, dateFinInclusive);
+                jfxMetierInterface.recupererOperationsPlage(compte.id(), dateDebut,
+                        dateFinInclusive);
         final List<Perequation> perequationsPlage =
-                jfxMetierInterface.listerPerequationsPlage(compte.id(), dateDebut, dateFinInclusive);
+                jfxMetierInterface.listerPerequationsPlage(compte.id(), dateDebut,
+                        dateFinInclusive);
 
         final Map<LocalDate, Perequation> perequationsParDate = new HashMap<>();
         for (final Perequation p : perequationsPlage) {
@@ -361,7 +350,8 @@ public class CalculParMois {
         final Map<LocalDate, Perequation> interetsParDate = new HashMap<>();
         if (!compte.tauxInterets().isEmpty()) {
             final List<Perequation> interetsPlage =
-                    jfxMetierInterface.listerInteretsPlage(compte.id(), dateDebut, dateFinInclusive);
+                    jfxMetierInterface.listerInteretsPlage(compte.id(), dateDebut,
+                            dateFinInclusive);
             for (final Perequation interetRow : interetsPlage) {
                 interetsParDate.put(interetRow.date(), interetRow);
             }
@@ -379,13 +369,12 @@ public class CalculParMois {
             }
         }
 
-        return new DonneesPlagePrechargees(
-                compte, perequationsParDate, interetsParDate, opsUniquesParDate, opsRecurrentes);
+        return new DonneesPlagePrechargees(compte, perequationsParDate, interetsParDate,
+                opsUniquesParDate, opsRecurrentes);
     }
 
     public List<OperationAffichage> genererListeOperationsMois(
-            final DonneesPlagePrechargees precharge,
-            final LocalDate jourDuMois,
+            final DonneesPlagePrechargees precharge, final LocalDate jourDuMois,
             final Perequation perequationAvant) {
         final Compte compte = precharge.compte();
         final List<OperationAffichage> operationsMois = new ArrayList<>();
@@ -418,23 +407,25 @@ public class CalculParMois {
                     Optional.ofNullable(precharge.interetsParDate().get(curseur));
 
             if (perequationJour.isPresent() && !perequationJour.get().isAutomatique()) {
-                balanceEnCours = transformePerequationEnOperation(operationsMois, perequationJour.get());
+                balanceEnCours =
+                        transformePerequationEnOperation(operationsMois, perequationJour.get());
             }
             if (!operationsJour.isEmpty()) {
                 if (operationsJour.size() > 1) {
                     operationsJour.sort(COMPARATOR_OPERATIONS_JOUR);
                 }
-                balanceEnCours =
-                        appliquerLesOperations(curseur, operationsMois, operationsJour, balanceEnCours);
+                balanceEnCours = appliquerLesOperations(curseur, operationsMois, operationsJour,
+                        balanceEnCours);
             }
-            if (!compte.tauxInterets().isEmpty() && !curseur.isBefore(compte.dateDebut())
-                    && (curseur.getDayOfMonth() == Interet.PREMIERE_QUINZAINE
-                    || curseur.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE)) {
+            if (!compte.tauxInterets().isEmpty() && !curseur.isBefore(compte.dateDebut()) &&
+                    (curseur.getDayOfMonth() == Interet.PREMIERE_QUINZAINE ||
+                            curseur.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE)) {
                 final BigDecimal interets = appliquerInterets(compte, balanceEnCours, curseur);
                 final boolean isValideInteret = interets.compareTo(BigDecimal.ZERO) != 0;
-                final Perequation interetNouveau = gereNouveauOuUpdateInterets(
-                        compte, curseur, interetJour.orElse(null), interets, isValideInteret,
-                        precharge.interetsParDate(), precharge.perequationsParDate());
+                final Perequation interetNouveau =
+                        gereNouveauOuUpdateInterets(compte, curseur, interetJour.orElse(null),
+                                interets, isValideInteret, precharge.interetsParDate(),
+                                precharge.perequationsParDate());
                 if (isValideInteret && interetNouveau != null) {
                     balanceEnCours = balanceEnCours.add(interets);
                     operationsMois.add(interetNouveau.transformeInteret());
@@ -444,5 +435,12 @@ public class CalculParMois {
             curseur = curseur.plusDays(1);
         }
         return operationsMois;
+    }
+
+    public record DonneesPlagePrechargees(Compte compte,
+                                          Map<LocalDate, Perequation> perequationsParDate,
+                                          Map<LocalDate, Perequation> interetsParDate,
+                                          Map<LocalDate, List<Operation>> opsUniquesParDate,
+                                          List<Operation> opsRecurrentes) {
     }
 }

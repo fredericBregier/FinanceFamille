@@ -3,8 +3,10 @@ package org.famille.finances.metier.usecase;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.LigneProjectionMensuelle;
+import org.famille.finances.metier.dto.OperationAffichage;
 import org.famille.finances.metier.dto.Perequation;
 import org.famille.finances.metier.dto.PointProjectionMensuel;
+import org.famille.finances.metier.dto.TypeTransaction;
 import org.famille.finances.metier.outils.GestionEuros;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 
@@ -13,16 +15,14 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeMap;
-import org.famille.finances.metier.dto.OperationAffichage;
-import org.famille.finances.metier.dto.TypeTransaction;
 
 @ApplicationScoped
 public class ServiceProjection {
@@ -120,6 +120,29 @@ public class ServiceProjection {
     private List<Compte> chargerComptesTries(final Collection<Long> compteIds) {
         return jfxMetierInterface.listerComptes().stream().filter(c -> compteIds.contains(c.id()))
                 .toList();
+    }
+
+    private boolean aSoldeIntermediaireNegatif(final List<OperationAffichage> ops,
+                                               final BigDecimal soldeInitial) {
+        BigDecimal running = soldeInitial != null ? soldeInitial : BigDecimal.ZERO;
+        for (int i = 0; i < ops.size(); i++) {
+            final OperationAffichage op = ops.get(i);
+            if (op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE) {
+                continue;
+            }
+            if (op.typeTransaction() == TypeTransaction.RECETTE
+                    || op.typeTransaction() == TypeTransaction.INTERET) {
+                running = running.add(op.montant());
+            } else if (op.typeTransaction() == TypeTransaction.DEPENSE) {
+                running = running.subtract(op.montant());
+            } else if (op.typeTransaction() == TypeTransaction.PEREQUATION) {
+                running = op.montant();
+            }
+            if (GestionEuros.arrondirEuros(running).compareTo(BigDecimal.ZERO) < 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<LigneProjectionMensuelle> construireLignesCroisees(
@@ -225,27 +248,43 @@ public class ServiceProjection {
         return passagesParMois;
     }
 
-    private boolean aSoldeIntermediaireNegatif(final List<OperationAffichage> ops,
-                                                 final BigDecimal soldeInitial) {
-        BigDecimal running = soldeInitial != null ? soldeInitial : BigDecimal.ZERO;
-        for (int i = 0; i < ops.size(); i++) {
-            final OperationAffichage op = ops.get(i);
-            if (op.id() == CalculParMois.PEREQUATION_SOLDE_AVANT_DATE) {
-                continue;
-            }
-            if (op.typeTransaction() == TypeTransaction.RECETTE
-                    || op.typeTransaction() == TypeTransaction.INTERET) {
-                running = running.add(op.montant());
-            } else if (op.typeTransaction() == TypeTransaction.DEPENSE) {
-                running = running.subtract(op.montant());
-            } else if (op.typeTransaction() == TypeTransaction.PEREQUATION) {
-                running = op.montant();
-            }
-            if (GestionEuros.arrondirEuros(running).compareTo(BigDecimal.ZERO) < 0) {
-                return true;
-            }
+    public List<LigneProjectionMensuelle> construireLignesCroiseesAnnuelles(
+            final List<PointProjectionMensuel> pointsAnnuels,
+            final List<Long> comptesOrdonnesIds,
+            final Map<YearMonth, Set<Long>> passagesNegatifsMensuels) {
+        final List<LigneProjectionMensuelle> lignesBase =
+                construireLignesCroisees(pointsAnnuels, comptesOrdonnesIds, Map.of());
+        if (passagesNegatifsMensuels == null || passagesNegatifsMensuels.isEmpty()) {
+            return lignesBase;
         }
-        return false;
+
+        final Map<Integer, Set<Long>> passagesParAnnee = new LinkedHashMap<>();
+        for (final var entry : passagesNegatifsMensuels.entrySet()) {
+            final int annee = entry.getKey().getYear();
+            passagesParAnnee.computeIfAbsent(annee, k -> new HashSet<>()).addAll(entry.getValue());
+        }
+
+        final List<LigneProjectionMensuelle> resultat = new ArrayList<>(lignesBase.size());
+        for (final LigneProjectionMensuelle ligne : lignesBase) {
+            final Set<Long> comptesAnnee =
+                    passagesParAnnee.getOrDefault(ligne.mois().getYear(), Set.of());
+            final Set<Long> actifs = new HashSet<>();
+            boolean globalNegatif = false;
+            for (final Long compteId : comptesOrdonnesIds) {
+                if (comptesAnnee.contains(compteId)) {
+                    actifs.add(compteId);
+                    globalNegatif = true;
+                }
+            }
+            resultat.add(new LigneProjectionMensuelle(
+                    ligne.mois(),
+                    ligne.soldesParCompte(),
+                    ligne.soldeGlobal(),
+                    Set.copyOf(actifs),
+                    globalNegatif
+            ));
+        }
+        return resultat;
     }
 
     public List<LigneProjectionMensuelle> construireLignesCroisees(
@@ -286,44 +325,5 @@ public class ServiceProjection {
             ));
         }
         return lignes;
-    }
-
-    public List<LigneProjectionMensuelle> construireLignesCroiseesAnnuelles(
-            final List<PointProjectionMensuel> pointsAnnuels,
-            final List<Long> comptesOrdonnesIds,
-            final Map<YearMonth, Set<Long>> passagesNegatifsMensuels) {
-        final List<LigneProjectionMensuelle> lignesBase =
-                construireLignesCroisees(pointsAnnuels, comptesOrdonnesIds, Map.of());
-        if (passagesNegatifsMensuels == null || passagesNegatifsMensuels.isEmpty()) {
-            return lignesBase;
-        }
-
-        final Map<Integer, Set<Long>> passagesParAnnee = new LinkedHashMap<>();
-        for (final var entry : passagesNegatifsMensuels.entrySet()) {
-            final int annee = entry.getKey().getYear();
-            passagesParAnnee.computeIfAbsent(annee, k -> new HashSet<>()).addAll(entry.getValue());
-        }
-
-        final List<LigneProjectionMensuelle> resultat = new ArrayList<>(lignesBase.size());
-        for (final LigneProjectionMensuelle ligne : lignesBase) {
-            final Set<Long> comptesAnnee =
-                    passagesParAnnee.getOrDefault(ligne.mois().getYear(), Set.of());
-            final Set<Long> actifs = new HashSet<>();
-            boolean globalNegatif = false;
-            for (final Long compteId : comptesOrdonnesIds) {
-                if (comptesAnnee.contains(compteId)) {
-                    actifs.add(compteId);
-                    globalNegatif = true;
-                }
-            }
-            resultat.add(new LigneProjectionMensuelle(
-                    ligne.mois(),
-                    ligne.soldesParCompte(),
-                    ligne.soldeGlobal(),
-                    Set.copyOf(actifs),
-                    globalNegatif
-            ));
-        }
-        return resultat;
     }
 }

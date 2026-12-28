@@ -124,15 +124,6 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
     }
 
     @Override
-    protected void chargerOperations() {
-        // 💡 Via repository :
-        final List<OperationAffichage> operationAffichages =
-                calculParMois.genererListeOperationsPourNature(idNature);
-        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
-        operationsList.setAll(operationAffichages);
-    }
-
-    @Override
     protected void setupOperationsView() {
         final TableColumn<OperationAffichage, LocalDate> colDateDebut =
                 new TableColumn<>("Date Debut");
@@ -248,6 +239,15 @@ public class ResumeNatureStage extends AbstractDetailOperationStage {
                                                     final boolean duplicate) {
         return new OperationDialog(this, comptes, natures, operationToEdit.idCompte(), idNature,
                 operationToEdit, duplicate, dateParDefautPourMoisCourant());
+    }
+
+    @Override
+    protected void chargerOperations() {
+        // 💡 Via repository :
+        final List<OperationAffichage> operationAffichages =
+                calculParMois.genererListeOperationsPourNature(idNature);
+        // Mise à jour de l'ObservableList : le TableView se rafraîchit tout seul
+        operationsList.setAll(operationAffichages);
     }
 
     @Override

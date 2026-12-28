@@ -11,6 +11,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -22,21 +23,20 @@ public final class ProjectionExportHelper {
     private ProjectionExportHelper() {
     }
 
-    public static void exporterGraphiquePng(final Node cible,
-                                            final Window ownerWindow,
+    public static void exporterGraphiquePng(final Node cible, final Window ownerWindow,
                                             final String prefixeFichier) {
         if (cible == null) {
             return;
         }
         final FileChooser chooser = new FileChooser();
         chooser.setTitle("Exporter la projection en PNG");
-        chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png"));
+        chooser.getExtensionFilters()
+                .add(new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png"));
         final File dossierInitial = dossierExportParDefaut();
         if (dossierInitial != null) {
             chooser.setInitialDirectory(dossierInitial);
         }
-        final String horodatage = LocalDateTime.now()
+        final String horodatage = LocalDateTime.now(Clock.systemDefaultZone())
                 .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
         chooser.setInitialFileName(prefixeFichier + "_" + horodatage + ".png");
 
@@ -44,17 +44,15 @@ public final class ProjectionExportHelper {
         if (fichier == null) {
             return;
         }
-        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png")
-                ? fichier
-                : new File(fichier.getParentFile(), fichier.getName() + ".png");
+        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png") ? fichier :
+                new File(fichier.getParentFile(), fichier.getName() + ".png");
 
         try {
             final WritableImage snapshot = cible.snapshot(new SnapshotParameters(), null);
             final BufferedImage image = convertirEnBufferedImage(snapshot);
             ImageIO.write(image, "png", cibleFichier);
         } catch (final IOException ex) {
-            OutilsJfx.showAlert("Export PNG",
-                    "Impossible d'exporter l'image : " + ex.getMessage());
+            OutilsJfx.showAlert("Export PNG", "Impossible d'exporter l'image : " + ex.getMessage());
         }
     }
 
@@ -76,7 +74,8 @@ public final class ProjectionExportHelper {
     private static BufferedImage convertirEnBufferedImage(final WritableImage fxImage) {
         final int width = (int) Math.max(1, fxImage.getWidth());
         final int height = (int) Math.max(1, fxImage.getHeight());
-        final BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        final BufferedImage buffered =
+                new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         final var reader = fxImage.getPixelReader();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
