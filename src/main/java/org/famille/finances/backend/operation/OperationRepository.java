@@ -64,6 +64,25 @@ public class OperationRepository implements PanacheRepository<OperationEntity> {
                         o.virement)).toList();
     }
 
+
+    @Transactional
+    public List<Operation> recupererOperationsPlage(final long idCompte,
+                                                    final LocalDate dateDebut,
+                                                    final LocalDate dateFinInclusive) {
+        final List<OperationEntity> liste = list("""
+                        idCompte = ?1 AND (
+                            (debut >= ?2 AND debut <= ?3 AND typeFrequence = ?4) OR
+                            (debut <= ?5 AND (fin >= ?6 OR fin is null) AND typeFrequence != ?7)
+                        )
+                        """, Sort.ascending(DEBUT_FIELD, TYPE_TRANSACTION_FIELD),
+                idCompte, dateDebut, dateFinInclusive, TypeFrequence.UNIQUE,
+                dateFinInclusive, dateDebut, TypeFrequence.UNIQUE);
+        return liste.stream()
+                .map(o -> new Operation(o.id, o.idCompte, o.idNature, o.label, o.montant,
+                        o.typeTransaction, o.typeFrequence, o.frequence, o.debut, o.fin,
+                        o.virement)).toList();
+    }
+
     @Transactional
     public List<Operation> recupererOperationsADate(final long idCompte, final LocalDate date) {
         /*

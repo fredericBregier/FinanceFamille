@@ -82,6 +82,25 @@ public class JfxMetierInterface {
         return perequationRepository.interetADate(idCompte, dateSelectionnee);
     }
 
+
+    public List<Operation> recupererOperationsPlage(final long idCompte,
+                                                    final LocalDate dateDebut,
+                                                    final LocalDate dateFinInclusive) {
+        return operationRepository.recupererOperationsPlage(idCompte, dateDebut, dateFinInclusive);
+    }
+
+    public List<Perequation> listerPerequationsPlage(final long idCompte,
+                                                     final LocalDate dateDebut,
+                                                     final LocalDate dateFinInclusive) {
+        return perequationRepository.listerPerequationsPlage(idCompte, dateDebut, dateFinInclusive);
+    }
+
+    public List<Perequation> listerInteretsPlage(final long idCompte,
+                                                 final LocalDate dateDebut,
+                                                 final LocalDate dateFinInclusive) {
+        return perequationRepository.listerInteretsPlage(idCompte, dateDebut, dateFinInclusive);
+    }
+
     public List<Operation> recupererOperationsADate(final long idCompte,
                                                     final LocalDate dateSelectionnee) {
         return operationRepository.recupererOperationsADate(idCompte, dateSelectionnee);

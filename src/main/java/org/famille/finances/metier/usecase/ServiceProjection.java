@@ -94,6 +94,9 @@ public class ServiceProjection {
                         p.montantReel()));
             }
 
+            final CalculParMois.DonneesPlagePrechargees precharge =
+                    calculParMois.prechargerPlage(
+                            compte.id(), borneDebut, moisFin.plusMonths(1).atDay(1).minusDays(1));
             final Map<YearMonth, CalculDeltaAjustement.EntreeCacheProjectionMois> aCacher =
                     new LinkedHashMap<>();
             YearMonth courant = moisDebut;
@@ -101,7 +104,7 @@ public class ServiceProjection {
                 final Perequation pereqAvant = pereqParMois.get(courant);
                 if (pereqAvant != null) {
                     final List<OperationAffichage> ops = calculParMois.genererListeOperationsMois(
-                            compte.id(), courant.atDay(1), pereqAvant);
+                            precharge, courant.atDay(1), pereqAvant);
                     final boolean neg = aSoldeIntermediaireNegatif(ops, pereqAvant.montantReel());
                     aCacher.put(courant,
                             new CalculDeltaAjustement.EntreeCacheProjectionMois(

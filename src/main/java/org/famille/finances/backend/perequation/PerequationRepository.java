@@ -149,6 +149,31 @@ public class PerequationRepository implements PanacheRepository<PerequationEntit
                 p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
     }
 
+
+    @Transactional
+    public List<Perequation> listerPerequationsPlage(final long idCompte,
+                                                     final LocalDate dateDebut,
+                                                     final LocalDate dateFinInclusive) {
+        final List<PerequationEntity> liste = list("""
+                        idCompte = ?1 AND type = ?2 AND date >= ?3 AND date <= ?4
+                        """, Sort.ascending("date"),
+                idCompte, TypeTransaction.PEREQUATION, dateDebut, dateFinInclusive);
+        return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
+                p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
+    }
+
+    @Transactional
+    public List<Perequation> listerInteretsPlage(final long idCompte,
+                                                 final LocalDate dateDebut,
+                                                 final LocalDate dateFinInclusive) {
+        final List<PerequationEntity> liste = list("""
+                        idCompte = ?1 AND type = ?2 AND date >= ?3 AND date <= ?4
+                        """, Sort.ascending("date"),
+                idCompte, TypeTransaction.INTERET, dateDebut, dateFinInclusive);
+        return liste.stream().map(p -> new Perequation(p.getId(), p.getIdCompte(), p.getDate(),
+                p.getMontantReel(), p.getLibelle(), p.getType(), p.isAutomatique())).toList();
+    }
+
     @Transactional
     public List<Perequation> listerPerequationsPourCompte(final long idCompte,
                                                           final LocalDate debutIntervalle,
