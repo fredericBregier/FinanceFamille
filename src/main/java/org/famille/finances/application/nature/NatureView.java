@@ -23,7 +23,7 @@ import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
 import org.famille.finances.metier.usecase.CalculDeltaAjustement;
 import org.famille.finances.metier.usecase.CalculParMois;
-import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
+import org.famille.finances.metier.usecase.GestionCache;
 import org.famille.finances.metier.usecase.VirementService;
 
 import java.util.ArrayList;
@@ -46,18 +46,18 @@ public class NatureView {
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
     private final VirementService virementService;
-    private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
+    private final GestionCache gestionCache;
 
     public NatureView(final JfxMetierInterface jfxMetierInterface,
                       final CalculParMois calculParMois,
                       final CalculDeltaAjustement calculDeltaAjustement,
                       final VirementService virementService,
-                      final StatistiquesDepensesNatureService statistiquesDepensesNatureService) {
+                      final GestionCache gestionCache) {
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
         this.virementService = virementService;
-        this.statistiquesDepensesNatureService = statistiquesDepensesNatureService;
+        this.gestionCache = gestionCache;
     }
 
 
@@ -171,8 +171,7 @@ public class NatureView {
             if (response == ButtonType.OK) {
                 // 1. Suppression en base de données (le service gère la cascade des opérations)
                 jfxMetierInterface.supprimerNatureEtDependances(toDelete);
-                calculDeltaAjustement.viderCache();
-                statistiquesDepensesNatureService.viderCache();
+                gestionCache.viderCache();
 
                 // 2. Retrait direct de la liste observable pour rafraîchir l'affichage
                 // instantanément

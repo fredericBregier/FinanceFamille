@@ -82,7 +82,7 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-vertx-http</artifactId>
             <!-- mettre dev pour le dev-ui -->
-            <scope>dev</scope>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

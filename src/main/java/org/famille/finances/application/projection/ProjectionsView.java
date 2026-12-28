@@ -38,6 +38,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.famille.finances.application.transverse.OutilsJfx;
 import org.famille.finances.configuration.ConfigurationFinancesService;
@@ -734,41 +735,8 @@ public class ProjectionsView {
     }
 
     private void exporterGraphePng() {
-        final Node cible = btnModeGraphe.isSelected() ? lineChart : tableView;
-        final String horodatage = java.time.LocalDateTime.now(Clock.systemDefaultZone())
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
-        final FileChooser chooser = new FileChooser();
-        chooser.setTitle("Exporter la projection en PNG");
-        chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("Image PNG (*.png)", "*.png")
-        );
-        final File dossierInitial = dossierExportParDefaut();
-        if (dossierInitial != null) {
-            chooser.setInitialDirectory(dossierInitial);
-        }
-        chooser.setInitialFileName("projections_" + horodatage + ".png");
-        final File fichier = chooser.showSaveDialog(
-                cible.getScene() != null ? cible.getScene().getWindow() : null);
-        if (fichier == null) {
-            return;
-        }
-        final File cibleFichier = fichier.getName().toLowerCase().endsWith(".png")
-                ? fichier
-                : new File(fichier.getParentFile(), fichier.getName() + ".png");
-        try {
-            final WritableImage snapshot = cible.snapshot(new SnapshotParameters(), null);
-            final int w = (int) Math.max(1, snapshot.getWidth());
-            final int h = (int) Math.max(1, snapshot.getHeight());
-            final BufferedImage buffered = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            final var reader = snapshot.getPixelReader();
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    buffered.setRGB(x, y, reader.getArgb(x, y));
-                }
-            }
-            ImageIO.write(buffered, "png", cibleFichier);
-        } catch (final IOException ex) {
-            OutilsJfx.showAlert("Export PNG", "Impossible d'exporter l'image : " + ex.getMessage());
-        }
+        final Window owner = btnExportPng.getScene() != null
+                ? btnExportPng.getScene().getWindow() : null;
+        ProjectionExportHelper.exporterGraphiquePng(lineChart, owner, "projections");
     }
 }

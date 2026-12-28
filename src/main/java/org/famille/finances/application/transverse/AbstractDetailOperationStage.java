@@ -308,33 +308,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
 
     protected void formatterColonneMontant(
             final TableColumn<OperationAffichage, BigDecimal> colMontant) {
-        // Formatter pour forcer 2 décimales et utiliser la virgule française
-        colMontant.setCellFactory(column -> new TableCell<>() {
-            @Override
-            protected void updateItem(final BigDecimal montant, final boolean empty) {
-                super.updateItem(montant, empty);
-                if (empty || montant == null) {
-                    setText(null);
-                    setStyle("");
-                } else {
-                    setText(OutilsJfx.decimalFormat().format(montant));
-                    final OperationAffichage row = getTableView().getItems().get(getIndex());
-
-                    // Vérification si c'est une Perequation (par son type)
-                    if (row.typeTransaction() == TypeTransaction.PEREQUATION) {
-                        setStyle(OutilsJfx.FX_STYLE_PEREQUATION);
-                    } else if (row.typeTransaction() == TypeTransaction.DEPENSE) {
-                        setStyle(row.virement() != null ? OutilsJfx.FX_STYLE_DEPENSE_VIREMENT :
-                                OutilsJfx.FX_STYLE_DEPENSE);
-                    } else if (row.typeTransaction() == TypeTransaction.INTERET) {
-                        setStyle(OutilsJfx.FX_STYLE_INTERET);
-                    } else {
-                        setStyle(row.virement() != null ? OutilsJfx.FX_STYLE_RECETTE_VIREMENT :
-                                OutilsJfx.FX_STYLE_DEFAULT_RECETTE);
-                    }
-                }
-            }
-        });
+        OperationTableHelper.formatterColonneMontant(colMontant);
     }
 
     protected abstract List<TableColumn<OperationAffichage, ?>> recupererColonnesOrdonnees(

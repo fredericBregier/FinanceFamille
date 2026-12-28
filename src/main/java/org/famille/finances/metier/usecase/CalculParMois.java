@@ -37,10 +37,14 @@ public class CalculParMois {
     private static final Logger LOG = Logger.getLogger(CalculParMois.class);
     private final Interet interet;
     private final JfxMetierInterface jfxMetierInterface;
+    private final CalculInteretsQuinzaine calculInteretsQuinzaine;
+    private final PrechargePlageService prechargePlageService;
 
     public CalculParMois(final Interet interet, final JfxMetierInterface jfxMetierInterface) {
         this.interet = interet;
         this.jfxMetierInterface = jfxMetierInterface;
+        this.calculInteretsQuinzaine = new CalculInteretsQuinzaine(interet, jfxMetierInterface);
+        this.prechargePlageService = new PrechargePlageService(jfxMetierInterface);
     }
 
     public Perequation dernierPerequation(final LocalDate dateLimite, final long idCompte) {

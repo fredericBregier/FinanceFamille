@@ -202,19 +202,9 @@ public class RepartitionDepensesView extends BorderPane {
     }
 
     private StackPane construireZoneGraphique() {
-        pieChart = creerPieChart();
+        pieChart = RepartitionChartHelper.creerPieChart();
         zoneGraphique.getChildren().setAll(pieChart);
         return zoneGraphique;
-    }
-
-    private PieChart creerPieChart() {
-        final PieChart chart = new PieChart();
-        chart.setTitle("Dépenses par nature");
-        chart.setAnimated(false);
-        chart.setLabelsVisible(true);
-        chart.setLegendVisible(true);
-        chart.setClockwise(true);
-        return chart;
     }
 
     private void brancherSurveillanceAffichage() {
@@ -241,7 +231,7 @@ public class RepartitionDepensesView extends BorderPane {
                 if (getScene() == null || !isVisible() || derniersTotaux == null) {
                     return;
                 }
-                pieChart = creerPieChart();
+                pieChart = RepartitionChartHelper.creerPieChart();
                 zoneGraphique.getChildren().setAll(pieChart);
                 appliquerDonneesAuPieChart(derniersTotaux, derniereAnnee, dernierCompteFiltre);
             } finally {

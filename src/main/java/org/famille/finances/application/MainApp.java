@@ -38,8 +38,7 @@ import org.famille.finances.configuration.FinancesConfig;
 import org.famille.finances.configuration.RedemarrageApplicationService;
 import org.famille.finances.configuration.SauvegardeConfigurationService;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
-import org.famille.finances.metier.usecase.CalculDeltaAjustement;
-import org.famille.finances.metier.usecase.StatistiquesDepensesNatureService;
+import org.famille.finances.metier.usecase.GestionCache;
 
 import java.io.File;
 import java.io.IOException;
@@ -78,9 +77,8 @@ public class MainApp {
     private final FinancesConfig financesConfig;
     private final ExportJsonService exportJsonService;
     private final ImportJsonService importJsonService;
-    private final StatistiquesDepensesNatureService statistiquesDepensesNatureService;
-    private final CalculDeltaAjustement calculDeltaAjustement;
     private final JfxMetierInterface jfxMetierInterface;
+    private final GestionCache gestionCache;
 
     private CalculatriceSoldeDialog calculatriceDialog;
 
@@ -93,9 +91,7 @@ public class MainApp {
                    final RedemarrageApplicationService redemarrageApplicationService,
                    final FinancesConfig financesConfig, final ExportJsonService exportJsonService,
                    final ImportJsonService importJsonService,
-                   final StatistiquesDepensesNatureService statistiquesDepensesNatureService,
-                   final CalculDeltaAjustement calculDeltaAjustement,
-                   final JfxMetierInterface jfxMetierInterface) {
+                   final JfxMetierInterface jfxMetierInterface, final GestionCache gestionCache) {
         this.compteView = compteView;
         this.projectionsView = projectionsView;
         this.natureView = natureView;
@@ -107,9 +103,8 @@ public class MainApp {
         this.financesConfig = financesConfig;
         this.exportJsonService = exportJsonService;
         this.importJsonService = importJsonService;
-        this.statistiquesDepensesNatureService = statistiquesDepensesNatureService;
-        this.calculDeltaAjustement = calculDeltaAjustement;
         this.jfxMetierInterface = jfxMetierInterface;
+        this.gestionCache = gestionCache;
     }
 
     void onPostStartup(@Observes final FxPostStartupEvent event) {
@@ -144,13 +139,13 @@ public class MainApp {
 
         btnNavComptes.setSelected(true); // Vue par défaut au démarrage
 
-        final Button btnNouveauCompte = createMenuButton("➕ Gérer Compte");
-        final Button btnNouveauNature = createMenuButton("➕ Gérer Nature");
-        final Button btnSauvegardes = createMenuButton("💾 Sauvegarde & Échanges");
-        final Button btnQuitter = createMenuButton("Quitter");
-        final Button btnChangerConfiguration = createMenuButton("Changer Configuration");
-        final Button btnCalculatrice = createMenuButton("🧮 Calculatrice (+/-)");
-        final Button btnSimulateurPret = createMenuButton("🏦 Simulateur Prêt");
+        final Button btnNouveauCompte = MainAppExportSupport.createMenuButton("➕ Gérer Compte");
+        final Button btnNouveauNature = MainAppExportSupport.createMenuButton("➕ Gérer Nature");
+        final Button btnSauvegardes = MainAppExportSupport.createMenuButton("💾 Sauvegarde & Échanges");
+        final Button btnQuitter = MainAppExportSupport.createMenuButton("Quitter");
+        final Button btnChangerConfiguration = MainAppExportSupport.createMenuButton("Changer Configuration");
+        final Button btnCalculatrice = MainAppExportSupport.createMenuButton("🧮 Calculatrice (+/-)");
+        final Button btnSimulateurPret = MainAppExportSupport.createMenuButton("🏦 Simulateur Prêt");
 
         btnNavComptes.setMaxWidth(Double.MAX_VALUE);
         btnNavNatures.setMaxWidth(Double.MAX_VALUE);
@@ -226,12 +221,6 @@ public class MainApp {
     }
 
     // --- Méthode utilitaire pour styliser les boutons du menu ---
-    private Button createMenuButton(final String text) {
-        final Button btn = new Button(text);
-        btn.setMaxWidth(Double.MAX_VALUE);
-        btn.setStyle(OutilsJfx.BOUTON_STYLE);
-        return btn;
-    }
 
     private void ouvrirPopupExportZip(final Button bouton) {
         final Window fenetre = bouton.getScene() != null ? bouton.getScene().getWindow() : null;
@@ -266,14 +255,14 @@ public class MainApp {
 
         tache.setOnSucceeded(e -> {
             bouton.setDisable(false);
-            afficherAlert(Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde ZIP",
                     "Archive créée :\n" + tache.getValue());
         });
 
         tache.setOnFailed(e -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur de sauvegarde ZIP",
                     ex != null ? ex.getMessage() : "Erreur lors de la création de l'archive ZIP.");
         });
 
@@ -313,14 +302,14 @@ public class MainApp {
 
         tache.setOnSucceeded(e -> {
             bouton.setDisable(false);
-            afficherAlert(Alert.AlertType.INFORMATION, "Sauvegarde SQL",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Sauvegarde SQL",
                     "Export terminé :\n" + tache.getValue());
         });
 
         tache.setOnFailed(e -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(Alert.AlertType.ERROR, "Erreur de sauvegarde",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur de sauvegarde",
                     ex != null ? ex.getMessage() : "Erreur lors de l'export SQL.");
         });
 
@@ -359,7 +348,8 @@ public class MainApp {
 
         tache.setOnSucceeded(e -> {
             bouton.setDisable(false);
-            afficherAlert(Alert.AlertType.INFORMATION, "Importation SQL",
+            gestionCache.viderCache();
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Importation SQL",
                     "Script rejoué avec succès :\n" + cheminSql);
             compteView.refresh();
         });
@@ -367,7 +357,7 @@ public class MainApp {
         tache.setOnFailed(e -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(Alert.AlertType.ERROR, "Erreur d'importation",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur d'importation",
                     ex != null ? ex.getMessage() : "Erreur lors de l'exécution du script SQL.");
         });
 
@@ -410,10 +400,10 @@ public class MainApp {
             } catch (final IOException _) {
                 // Ignore
             }
-            afficherAlert(Alert.AlertType.INFORMATION, "Export JSON",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Export JSON",
                     "Export terminé :\n" + out + "\nTaille : " + taille + " octets");
         });
-        tache.setOnFailed(ev -> afficherAlert(Alert.AlertType.ERROR, "Erreur export JSON",
+        tache.setOnFailed(ev -> MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur export JSON",
                 tache.getException() != null ? tache.getException().getMessage() :
                         "Erreur inconnue."));
         new Thread(tache, "export-json-jfx").start();
@@ -450,6 +440,7 @@ public class MainApp {
             bouton.setDisable(false);
             final ImportOutcome outcome = tache.getValue();
             try {
+                gestionCache.viderCache();
                 compteView.refresh();
                 natureView.refresh();
                 projectionsView.refresh();
@@ -457,14 +448,14 @@ public class MainApp {
             } catch (final RuntimeException ex) {
                 Log.error("Rafraichissement UI apres import JSON en erreur", ex);
             }
-            afficherAlert(Alert.AlertType.INFORMATION, "Import JSON",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.INFORMATION, "Import JSON",
                     "Sauvegarde auto :\n" + outcome.backupZip() + "\n\nImporté (" +
                             choisi.getName() + ") :\n" + outcome.report().formatResume());
         });
         tache.setOnFailed(ev -> {
             bouton.setDisable(false);
             final Throwable ex = tache.getException();
-            afficherAlert(Alert.AlertType.ERROR, "Erreur import JSON",
+            MainAppExportSupport.afficherAlert(null, Alert.AlertType.ERROR, "Erreur import JSON",
                     ex != null ? ex.getMessage() : "Erreur inconnue.");
         });
         new Thread(tache, "import-json-jfx").start();
@@ -484,12 +475,7 @@ public class MainApp {
             if (jfxMetierInterface != null) {
                 jfxMetierInterface.forcerNettoyagePerequationsAutomatiques();
             }
-            if (statistiquesDepensesNatureService != null) {
-                statistiquesDepensesNatureService.viderCache();
-            }
-            if (calculDeltaAjustement != null) {
-                calculDeltaAjustement.viderCache();
-            }
+            gestionCache.viderCache();
         };
         new DialogueConfiguration(primaryStage, financesConfig, configurationFinancesService,
                 sauvegardeConfigurationService, redemarrageApplicationService,
@@ -513,17 +499,6 @@ public class MainApp {
             event.consume();
             PreferencesFenetreJfx.sauvegarderTaille(primaryStage, MAIN_WINDOW);
             Quarkus.asyncExit();
-        });
-    }
-
-    private void afficherAlert(final Alert.AlertType type, final String titre,
-                               final String message) {
-        Platform.runLater(() -> {
-            final Alert alert = new Alert(type);
-            alert.setTitle(titre);
-            alert.setHeaderText(null);
-            alert.setContentText(message);
-            alert.showAndWait();
         });
     }
 

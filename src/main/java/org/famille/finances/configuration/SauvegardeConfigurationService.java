@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class SauvegardeConfigurationService {
 
-    public static final String CLE_JDBC_URL = "quarkus.datasource.jdbc.url";
+    public static final String CLE_JDBC_URL = "%prod.quarkus.datasource.jdbc.url";
     public static final String CLE_BASE_NOM_COURANT = "finances.base.nom-courant";
     public static final String CLE_BASE_HISTORIQUE = "finances.base.historique";
     public static final String CLE_BASE_MAX_HISTORIQUE = "finances.base.max-historique";

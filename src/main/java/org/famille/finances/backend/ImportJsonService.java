@@ -52,32 +52,14 @@ public class ImportJsonService {
         if (node == null || node.isNull()) {
             return fallback;
         }
-        final String text = node.asString("").trim();
-        if (text.isEmpty()) {
-            return fallback;
-        }
-        try {
-            return new BigDecimal(text);
-        } catch (final NumberFormatException _) {
-            LOGGER.log(Level.WARNING, "Décimal invalide ignoré : {0}", text);
-            return fallback;
-        }
+        final String text = node.asText("").trim();
+        return text.isEmpty() ? fallback : new BigDecimal(text);
     }
 
     private static LocalDate parseDate(final JsonNode node) {
-        if (node == null || node.isNull()) {
-            return null;
-        }
-        final String text = node.asString("").trim();
-        if (text.isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(text);
-        } catch (final DateTimeParseException _) {
-            LOGGER.log(Level.WARNING, "LocalDate invalide ignorée : {0}", text);
-            return null;
-        }
+        final String text = ImportJsonParserHelper.texteOptionnel(node, "");
+        return node == null || node.isNull() || node.asText("").isBlank()
+                ? null : LocalDate.parse(node.asText("").trim());
     }
 
     private static <E extends Enum<E>> E parseEnum(final JsonNode node, final E[] values,
@@ -110,19 +92,8 @@ public class ImportJsonService {
     }
 
     private static UUID parseUuid(final JsonNode node) {
-        if (node == null || node.isNull()) {
-            return null;
-        }
-        final String text = node.asString("").trim();
-        if (text.isEmpty()) {
-            return null;
-        }
-        try {
-            return UUID.fromString(text);
-        } catch (final IllegalArgumentException _) {
-            LOGGER.log(Level.WARNING, "UUID invalide ignoré : {0}", text);
-            return null;
-        }
+        return node == null || node.isNull() || node.asText("").isBlank()
+                ? null : UUID.fromString(node.asText("").trim());
     }
 
     @ActivateRequestContext
