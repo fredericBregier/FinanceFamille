@@ -6,7 +6,6 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.NavigableMap;
 
 /**
  * Calculs financiers pour la simulation et le suivi dynamique d'un prêt bancaire
@@ -181,72 +180,6 @@ public final class CalculPretBancaire {
             return erreur(dPret, diff, "Durée calculée hors limite (> " + MAX_MOIS + " mois).");
         }
         return calculerMensualite(capital, taux, n, diff, dPret);
-    }
-
-    public static EtatPretVivant simulerRestantAvecHistorique(final BigDecimal capitalRestantDu,
-                                                              final NavigableMap<LocalDate,
-                                                                      BigDecimal> tauxAnnuelsPctParDate,
-                                                              final BigDecimal mensualiteActuelle,
-                                                              final LocalDate dateProchaineEcheance) {
-        final BigDecimal capRest = GestionEuros.arrondirEuros(
-                capitalRestantDu == null ? BigDecimal.ZERO : capitalRestantDu.max(BigDecimal.ZERO));
-        final BigDecimal mens = GestionEuros.arrondirEuros(
-                mensualiteActuelle == null ? BigDecimal.ZERO :
-                        mensualiteActuelle.max(BigDecimal.ZERO));
-        LocalDate dateEcheance = dateProchaineEcheance != null ? dateProchaineEcheance :
-                LocalDate.now(Clock.systemDefaultZone());
-
-        if (capRest.compareTo(BigDecimal.ZERO) <= 0) {
-            return new EtatPretVivant(BigDecimal.ZERO, BigDecimal.ZERO, mens, BigDecimal.ZERO,
-                    BigDecimal.ZERO, 0, dateEcheance, BigDecimal.ZERO, true);
-        }
-        if (mens.compareTo(BigDecimal.ZERO) <= 0) {
-            return new EtatPretVivant(capRest, tauxEffectif(tauxAnnuelsPctParDate, dateEcheance),
-                    mens, BigDecimal.ZERO, capRest, 0, dateEcheance, capRest, false);
-        }
-
-        double solde = capRest.doubleValue();
-        double cumulInterets = 0.0;
-        int mois = 0;
-        BigDecimal dernierTaux = tauxEffectif(tauxAnnuelsPctParDate, dateEcheance);
-
-        while (solde > MINIMUM_SOLDE && mois < MAX_MOIS) {
-            final BigDecimal tauxCourant = tauxEffectif(tauxAnnuelsPctParDate, dateEcheance);
-            dernierTaux = tauxCourant;
-            final double r = tauxMensuel(tauxCourant);
-            final double interetMois = solde * r;
-
-            if (mens.doubleValue() <= interetMois && r > 0.0) {
-                return new EtatPretVivant(capRest, tauxCourant, mens, BigDecimal.ZERO, capRest, 0,
-                        dateEcheance, capRest, false);
-            }
-
-            double amort = mens.doubleValue() - interetMois;
-            if (amort > solde) {
-                amort = solde;
-            }
-            cumulInterets += interetMois;
-            solde -= amort;
-            mois++;
-            if (solde > MINIMUM_SOLDE) {
-                dateEcheance = dateEcheance.plusMonths(1);
-            }
-        }
-
-        final BigDecimal intRest = GestionEuros.arrondirEuros(BigDecimal.valueOf(cumulInterets));
-        final BigDecimal totalRest = GestionEuros.arrondirEuros(capRest.add(intRest));
-        return new EtatPretVivant(capRest, dernierTaux, mens, intRest, totalRest, mois,
-                dateEcheance, capRest, true);
-    }
-
-    private static BigDecimal tauxEffectif(final NavigableMap<LocalDate, BigDecimal> map,
-                                           final LocalDate date) {
-        if (map == null || map.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        final var entry = map.floorEntry(date);
-        final BigDecimal val = entry != null ? entry.getValue() : map.firstEntry().getValue();
-        return val == null ? BigDecimal.ZERO : val.max(BigDecimal.ZERO);
     }
 
     public enum ModeCalculPret {
