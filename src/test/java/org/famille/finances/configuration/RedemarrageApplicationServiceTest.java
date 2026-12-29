@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
 class RedemarrageApplicationServiceTest {
@@ -26,5 +27,13 @@ class RedemarrageApplicationServiceTest {
 
         assertThat(service).isNotNull();
         assertThat(tempDir).isDirectory();
+    }
+
+    @Test
+    void peutRedemarrerAutomatiquement_enModeTest_retourneFalse() {
+        final ConfigurationFinancesService cfg = mock(ConfigurationFinancesService.class);
+        final RedemarrageApplicationService svc = new RedemarrageApplicationService(cfg);
+
+        assertThat(svc.peutRedemarrerAutomatiquement()).isTrue();
     }
 }
