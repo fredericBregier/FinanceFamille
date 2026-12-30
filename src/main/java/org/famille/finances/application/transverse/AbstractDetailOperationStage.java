@@ -658,6 +658,7 @@ public abstract class AbstractDetailOperationStage extends Stage {
                 }
             }
             chargerOperations();
+            operationsView.refresh();
         });
     }
 

@@ -11,6 +11,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Modality;
@@ -48,7 +49,7 @@ public class VirementDialog extends Dialog<VirementAffichage> {
     private final DatePicker datePicker =
             OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final DatePicker datePickerFin =
-            new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
+            OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final Long existingOperationId; // null si création, id si édition
     private final UUID existingUUID;
 
@@ -82,6 +83,7 @@ public class VirementDialog extends Dialog<VirementAffichage> {
         grid.setPadding(new Insets(TOP_RIGHT_BOTTOM_LEFT));
 
         frequenceComboBox.getItems().addAll(TypeFrequence.values());
+        frequenceCountSpinner.setEditable(true);
 
         compteCibleComboBox.getItems().addAll(comptes);
         // Définition de la conversion pour l'affichage
@@ -140,6 +142,8 @@ public class VirementDialog extends Dialog<VirementAffichage> {
             labelField.setText(operationToEdit.operationAffichage().label());
             montantField.setText(String.valueOf(operationToEdit.operationAffichage().montant()));
             frequenceComboBox.setValue(operationToEdit.operationAffichage().typeFrequence());
+            frequenceCountSpinner.getValueFactory()
+                    .setValue(Math.max(1, operationToEdit.operationAffichage().frequence()));
             accountComboBox.setValue(comptes.stream()
                     .filter(a -> a.id() == operationToEdit.operationAffichage().idCompte())
                     .findFirst().orElse(comptes.getFirst()));
@@ -232,6 +236,7 @@ public class VirementDialog extends Dialog<VirementAffichage> {
                     final Compte cible = compteCibleComboBox.getValue();
                     final LocalDate date = datePicker.getValue();
                     final LocalDate dateFin = datePickerFin.getValue();
+                    validerEditeurSpinner(frequenceCountSpinner);
                     final int freqCount =
                             frequenceCountSpinner.getValue(); // Paramètre riche additionnel
 
@@ -265,5 +270,28 @@ public class VirementDialog extends Dialog<VirementAffichage> {
             }
             return null;
         });
+    }
+
+    private static void validerEditeurSpinner(final Spinner<Integer> spinner) {
+        if (!spinner.isEditable()) {
+            return;
+        }
+        final String text = spinner.getEditor().getText();
+        final SpinnerValueFactory<Integer> factory = spinner.getValueFactory();
+        if (factory == null) {
+            return;
+        }
+        final StringConverter<Integer> converter = factory.getConverter();
+        if (converter == null) {
+            return;
+        }
+        try {
+            final Integer value = converter.fromString(text);
+            if (value != null) {
+                factory.setValue(value);
+            }
+        } catch (NumberFormatException _) {
+            spinner.getEditor().setText(converter.toString(factory.getValue()));
+        }
     }
 }

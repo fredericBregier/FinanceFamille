@@ -44,7 +44,7 @@ public class OperationDialog extends Dialog<OperationAffichage> {
     private final DatePicker datePicker =
             OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final DatePicker datePickerFin =
-            new DatePicker(LocalDate.now(Clock.systemDefaultZone()));
+            OutilsJfx.creerDatePicker(LocalDate.now(Clock.systemDefaultZone()));
     private final Long existingOperationId; // null si création, id si édition
 
     public OperationDialog(final Stage ownerStage, final List<Compte> comptes,
