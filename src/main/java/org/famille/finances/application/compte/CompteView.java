@@ -3,12 +3,18 @@ package org.famille.finances.application.compte;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
@@ -17,10 +23,12 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.famille.finances.application.transverse.OutilsJfx;
+import org.famille.finances.configuration.ConfigurationFinancesService;
 import org.famille.finances.metier.dto.Compte;
 import org.famille.finances.metier.dto.Nature;
 import org.famille.finances.metier.proxy.JfxMetierInterface;
@@ -51,15 +59,24 @@ public class CompteView {
     private final CalculParMois calculParMois;
     private final CalculDeltaAjustement calculDeltaAjustement;
     private final VirementService virementService;
+    private final ConfigurationFinancesService configurationFinancesService;
+    private final IntegerProperty anneeSelectionnee =
+            new SimpleIntegerProperty(LocalDate.now(Clock.systemDefaultZone()).getYear());
+    private final ObjectProperty<LocalDate> dateReference =
+            new SimpleObjectProperty<>(calculerDateReference(anneeSelectionnee.get()));
+    private TableColumn<Compte, BigDecimal> colRecettesAnnee;
+    private TableColumn<Compte, BigDecimal> colDepensesAnnee;
 
     public CompteView(final JfxMetierInterface jfxMetierInterface,
                       final CalculParMois calculParMois,
                       final CalculDeltaAjustement calculDeltaAjustement,
-                      final VirementService virementService) {
+                      final VirementService virementService,
+                      final ConfigurationFinancesService configurationFinancesService) {
         this.jfxMetierInterface = jfxMetierInterface;
         this.calculParMois = calculParMois;
         this.calculDeltaAjustement = calculDeltaAjustement;
         this.virementService = virementService;
+        this.configurationFinancesService = configurationFinancesService;
     }
 
 
@@ -87,10 +104,28 @@ public class CompteView {
         colType.setPrefWidth(PREF_WIDTH_COL);
 
         final int anneeEnCours = LocalDate.now(Clock.systemDefaultZone()).getYear();
-        final TableColumn<Compte, BigDecimal> colRecettesAnnee =
-                createColRecettesAnnee(anneeEnCours);
-        final TableColumn<Compte, BigDecimal> colDepensesAnnee =
-                createColDepensesAnnee(anneeEnCours);
+        final int anneesFutures = Math.max(0, configurationFinancesService.getAnneesFutures());
+        anneeSelectionnee.set(anneeEnCours);
+        dateReference.set(calculerDateReference(anneeEnCours));
+        colRecettesAnnee = createColRecettesAnnee();
+        colDepensesAnnee = createColDepensesAnnee();
+
+        final ComboBox<Integer> anneeComboBox = new ComboBox<>();
+        for (int a = anneeEnCours - 10; a <= anneeEnCours + anneesFutures; a++) {
+            anneeComboBox.getItems().add(a);
+        }
+        anneeComboBox.setValue(anneeSelectionnee.get());
+        anneeComboBox.valueProperty().addListener((_, _, nouvelleAnnee) -> {
+            if (nouvelleAnnee != null && nouvelleAnnee != anneeSelectionnee.get()) {
+                anneeSelectionnee.set(nouvelleAnnee);
+                dateReference.set(calculerDateReference(nouvelleAnnee));
+                mettreAJourTitresColonnesAnnee();
+                refresh();
+            }
+        });
+
+        final HBox header = new HBox(12, title, new Label("Année :"), anneeComboBox);
+        header.setAlignment(Pos.CENTER_LEFT);
 
         prepareTableView();
         // Ajout des colonnes au tableau
@@ -112,7 +147,7 @@ public class CompteView {
         // Pour que le tableau prenne bien toute la place disponible
         VBox.setVgrow(tableView, Priority.ALWAYS);
 
-        vbox.getChildren().addAll(title, tableView);
+        vbox.getChildren().addAll(header, tableView);
         return vbox;
     }
 
@@ -137,67 +172,84 @@ public class CompteView {
     }
 
     private TableColumn<Compte, BigDecimal> createColAmount() {
-        final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Solde (€)");
-        colAmount.setCellValueFactory(data -> {
-            BigDecimal solde = BigDecimal.ZERO;
+        return createColonneMontantDynamique("Solde (€)", (compte, ref) -> {
             try {
-                solde = calculParMois.dernierPerequation(LocalDate.now(Clock.systemDefaultZone()),
-                        data.getValue().id()).montantReel();
+                // dernierPerequation() s'arrête à la fin du mois précédent la date passée :
+                // on passe le 1er du mois suivant pour inclure le mois courant / décembre.
+                final LocalDate dateLimite = ref.withDayOfMonth(1).plusMonths(1);
+                return calculParMois.dernierPerequation(dateLimite, compte.id()).montantReel();
             } catch (final RuntimeException ex) {
-                Log.warnf(ex, "Impossible de calculer le solde pour le compte %d",
-                        data.getValue().id());
-            }
-            return new ReadOnlyObjectWrapper<>(solde);
-        });
-        colAmount.setPrefWidth(PREF_WIDTH_COL);
-        colAmount.setCellFactory(_ -> new TableCell<>() {
-            @Override
-            protected void updateItem(final BigDecimal montant, final boolean empty) {
-                super.updateItem(montant, empty);
-                if (empty || montant == null) {
-                    setText(null);
-                } else {
-                    setText(OutilsJfx.decimalFormat().format(montant));
-                    setStyle(FX_ALIGNMENT_MONTANT);
-                }
+                Log.warnf(ex, "Impossible de calculer le solde pour le compte %d", compte.id());
+                return BigDecimal.ZERO;
             }
         });
-        return colAmount;
     }
 
     private TableColumn<Compte, BigDecimal> createColDelta() {
-        final TableColumn<Compte, BigDecimal> colAmount = new TableColumn<>("Delta (€)");
-        colAmount.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(
-                calculDeltaAjustement.calculerResumeAnnuelCompte(data.getValue().id(),
-                        LocalDate.now(Clock.systemDefaultZone())).delta()));
-        colAmount.setPrefWidth(PREF_WIDTH_COL);
-        colAmount.setCellFactory(_ -> new TableCell<>() {
+        return createColonneMontantDynamique("Delta (€)",
+                (compte, ref) -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), ref)
+                        .delta());
+    }
+
+    private static LocalDate calculerDateReference(final int annee) {
+        final LocalDate aujourdHui = LocalDate.now(Clock.systemDefaultZone());
+        if (annee == aujourdHui.getYear()) {
+            return aujourdHui;
+        }
+        return LocalDate.of(annee, 12, 31);
+    }
+
+    private void mettreAJourTitresColonnesAnnee() {
+        final int annee = anneeSelectionnee.get();
+        if (colRecettesAnnee != null) {
+            colRecettesAnnee.setText("Recettes " + annee + " (€)");
+        }
+        if (colDepensesAnnee != null) {
+            colDepensesAnnee.setText("Dépenses " + annee + " (€)");
+        }
+    }
+
+    private TableColumn<Compte, BigDecimal> createColRecettesAnnee() {
+        return createColonneMontantDynamique("Recettes " + anneeSelectionnee.get() + " (€)",
+                (compte, ref) -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), ref)
+                        .recettes());
+    }
+
+    private TableColumn<Compte, BigDecimal> createColDepensesAnnee() {
+        return createColonneMontantDynamique("Dépenses " + anneeSelectionnee.get() + " (€)",
+                (compte, ref) -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), ref)
+                        .depenses());
+    }
+
+    @FunctionalInterface
+    private interface ExtracteurMontantDate {
+        BigDecimal extraire(Compte compte, LocalDate dateRef);
+    }
+
+    private TableColumn<Compte, BigDecimal> createColonneMontantDynamique(final String titre,
+                                                                          final ExtracteurMontantDate extracteur) {
+        final TableColumn<Compte, BigDecimal> colonne = new TableColumn<>(titre);
+        colonne.setCellValueFactory(data -> {
+            final Compte compte = data.getValue();
+            return Bindings.createObjectBinding(
+                    () -> compte == null ? null : extracteur.extraire(compte, dateReference.get()),
+                    dateReference);
+        });
+        colonne.setPrefWidth(PREF_WIDTH_COL);
+        colonne.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(final BigDecimal montant, final boolean empty) {
                 super.updateItem(montant, empty);
                 if (empty || montant == null) {
                     setText(null);
+                    setStyle("");
                 } else {
                     setText(OutilsJfx.decimalFormat().format(montant));
                     setStyle(FX_ALIGNMENT_MONTANT);
                 }
             }
         });
-        return colAmount;
-    }
-
-    private TableColumn<Compte, BigDecimal> createColRecettesAnnee(final int annee) {
-        final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
-        return createColonneMontant("Recettes " + annee + " (€)",
-                compte -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
-                        .recettes());
-    }
-
-    private TableColumn<Compte, BigDecimal> createColDepensesAnnee(final int annee) {
-        final LocalDate reference = LocalDate.now(Clock.systemDefaultZone());
-        return createColonneMontant("Dépenses " + annee + " (€)",
-                compte -> calculDeltaAjustement.calculerResumeAnnuelCompte(compte.id(), reference)
-                        .depenses());
+        return colonne;
     }
 
     private void prepareTableView() {

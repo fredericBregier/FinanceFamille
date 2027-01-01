@@ -23,7 +23,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
 public class CalculDeltaAjustement {
-    private final Map<Long, ResumeAnnuelCompte> resultatDeltaAnnuelMap = new ConcurrentHashMap<>();
+    private record CleDeltaAnnuel(long compteId, int annee) {
+    }
+
+    private final Map<CleDeltaAnnuel, ResumeAnnuelCompte> resultatDeltaAnnuelMap =
+            new ConcurrentHashMap<>();
     private final Map<Long, NavigableMap<YearMonth, EntreeCacheProjectionMois>>
             cacheProjectionParCompte = new ConcurrentHashMap<>();
     private final JfxMetierInterface jfxMetierInterface;
@@ -39,10 +43,13 @@ public class CalculDeltaAjustement {
     }
 
     public void invalideDeltaCompte(final long compteId, final LocalDate dateDeModification) {
-        final ResumeAnnuelCompte resultatDeltaAnnuel = resultatDeltaAnnuelMap.get(compteId);
-        if (resultatDeltaAnnuel != null &&
-                resultatDeltaAnnuel.dateReference().isAfter(dateDeModification.minusDays(1))) {
-            resultatDeltaAnnuelMap.remove(compteId);
+        if (dateDeModification == null) {
+            resultatDeltaAnnuelMap.keySet().removeIf(cle -> cle.compteId() == compteId);
+        } else {
+            final LocalDate limite = dateDeModification.minusDays(1);
+            resultatDeltaAnnuelMap.entrySet().removeIf(
+                    entry -> entry.getKey().compteId() == compteId &&
+                            entry.getValue().dateReference().isAfter(limite));
         }
         statistiquesDepensesNatureService.invaliderCacheCompte(compteId);
         invaliderCacheProjectionCompte(compteId, dateDeModification);
@@ -69,17 +76,19 @@ public class CalculDeltaAjustement {
 
     public ResumeAnnuelCompte calculerResumeAnnuelCompte(final long compteId,
                                                          final LocalDate dateReference) {
-        if (resultatDeltaAnnuelMap.containsKey(compteId)) {
-            return resultatDeltaAnnuelMap.get(compteId);
-        }
         final int annee = dateReference.getYear();
+        final CleDeltaAnnuel cle = new CleDeltaAnnuel(compteId, annee);
+        final ResumeAnnuelCompte enCache = resultatDeltaAnnuelMap.get(cle);
+        if (enCache != null) {
+            return enCache;
+        }
         final LocalDate debutAnnee = LocalDate.of(annee, Month.JANUARY, 1);
         final LocalDate finAnnee = LocalDate.of(annee, Month.DECEMBER, 31);
 
         final Compte compte = jfxMetierInterface.recupererCompte(compteId).orElseThrow();
         final Optional<Perequation> derniereManuelleOpt =
                 jfxMetierInterface.dernierPerequationAvantDate(compteId, finAnnee,
-                        Optional.of(Boolean.FALSE));
+                        Optional.of(Boolean.FALSE)).filter(p -> !p.date().isBefore(debutAnnee));
 
         final LocalDate dateLimite = derniereManuelleOpt.map(Perequation::date).orElse(null);
         final LocalDate dateResultat = dateLimite != null ? dateLimite : finAnnee;
@@ -95,9 +104,9 @@ public class CalculDeltaAjustement {
             recettes = recettes.add(cumulJour.recettes());
             depenses = depenses.add(cumulJour.depenses());
 
-            final BigDecimal interetsJour = calculerInteretsJourSiApplicable(
-                    compte, curseur, avantDateLimite, soldeSansPerequation,
-                    cumulJour.mouvementSolde());
+            final BigDecimal interetsJour =
+                    calculerInteretsJourSiApplicable(compte, curseur, avantDateLimite,
+                            soldeSansPerequation, cumulJour.mouvementSolde());
             recettes = recettes.add(interetsJour);
 
             if (avantDateLimite) {
@@ -108,11 +117,10 @@ public class CalculDeltaAjustement {
         }
 
         final BigDecimal delta = calculerDeltaFinal(derniereManuelleOpt, soldeSansPerequation);
-        final ResumeAnnuelCompte resumeAnnuelCompte = new ResumeAnnuelCompte(
-                compteId, dateResultat, delta,
-                GestionEuros.arrondirEuros(recettes),
-                GestionEuros.arrondirEuros(depenses));
-        resultatDeltaAnnuelMap.put(compteId, resumeAnnuelCompte);
+        final ResumeAnnuelCompte resumeAnnuelCompte =
+                new ResumeAnnuelCompte(compteId, dateResultat, delta,
+                        GestionEuros.arrondirEuros(recettes), GestionEuros.arrondirEuros(depenses));
+        resultatDeltaAnnuelMap.put(cle, resumeAnnuelCompte);
         return resumeAnnuelCompte;
     }
 
@@ -164,18 +172,17 @@ public class CalculDeltaAjustement {
         if (compte.tauxInterets().isEmpty() || !estDateQuinzaine(curseur)) {
             return BigDecimal.ZERO;
         }
-        final BigDecimal baseInterets = avantDateLimite
-                ? soldeSansPerequation.add(mouvementSoldeJour)
-                : soldeSansPerequation;
+        final BigDecimal baseInterets =
+                avantDateLimite ? soldeSansPerequation.add(mouvementSoldeJour) :
+                        soldeSansPerequation;
         final BigDecimal calcul = appliquerInterets(compte, baseInterets, curseur);
         return (calcul != null && calcul.compareTo(BigDecimal.ZERO) > 0) ? calcul : BigDecimal.ZERO;
     }
 
     private static BigDecimal calculerDeltaFinal(final Optional<Perequation> derniereManuelleOpt,
                                                  final BigDecimal soldeSansPerequation) {
-        return derniereManuelleOpt
-                .map(p -> GestionEuros.arrondirEuros(
-                        p.montantReel().subtract(soldeSansPerequation)))
+        return derniereManuelleOpt.map(
+                        p -> GestionEuros.arrondirEuros(p.montantReel().subtract(soldeSansPerequation)))
                 .orElseGet(() -> GestionEuros.arrondirEuros(BigDecimal.ZERO));
     }
 
@@ -185,8 +192,8 @@ public class CalculDeltaAjustement {
     }
 
     private static boolean estDateQuinzaine(final LocalDate date) {
-        return date.getDayOfMonth() == Interet.PREMIERE_QUINZAINE
-                || date.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE;
+        return date.getDayOfMonth() == Interet.PREMIERE_QUINZAINE ||
+                date.getDayOfMonth() == Interet.DEUXIEME_QUINZAINE;
     }
 
     BigDecimal appliquerInterets(final Compte compte, final BigDecimal balanceCourante,
@@ -224,8 +231,7 @@ public class CalculDeltaAjustement {
     }
 
     public void mettreEnCacheProjectionCompte(final long compteId,
-                                              final Map<YearMonth,
-                                                      EntreeCacheProjectionMois> entrees) {
+                                              final Map<YearMonth, EntreeCacheProjectionMois> entrees) {
         if (entrees == null || entrees.isEmpty()) {
             return;
         }
@@ -238,7 +244,6 @@ public class CalculDeltaAjustement {
     private record CumulJour(BigDecimal recettes, BigDecimal depenses, BigDecimal mouvementSolde) {
     }
 
-    public record EntreeCacheProjectionMois(BigDecimal soldeDebutMois,
-                                            boolean passageNegatif) {
+    public record EntreeCacheProjectionMois(BigDecimal soldeDebutMois, boolean passageNegatif) {
     }
 }
